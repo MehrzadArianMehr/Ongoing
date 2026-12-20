@@ -218,7 +218,7 @@ private struct CompactContentSize: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content
+        let sizedContent = content
             .onGeometryChange(for: Measurement.self) { proxy in
                 Measurement(
                     size: CGSize(width: ceil(proxy.size.width), height: ceil(proxy.size.height)),
@@ -236,6 +236,14 @@ private struct CompactContentSize: ViewModifier {
             }
             .frame(width: fittedSize?.width, height: fittedSize?.height)
             .clipped()
-            .windowResizeAnchor(nil)
+#if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            sizedContent.windowResizeAnchor(nil)
+        } else {
+            sizedContent
+        }
+#else
+        sizedContent
+#endif
     }
 }

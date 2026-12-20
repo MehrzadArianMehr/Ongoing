@@ -383,6 +383,12 @@ struct SettingsView: View {
     /// installs nothing; the installer run again is the upgrade.
     @ViewBuilder
     private var releaseCheck: some View {
+#if arch(x86_64)
+        Link("Insomnia Intel Edition releases", destination: URL(string: "https://github.com/MehrzadArianMehr/Insomnia/releases")!)
+        Text("Download a new Intel Edition release and run its installer to upgrade.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+#else
         HStack {
             Button(releases.state == .checking ? "Checking" : "Check for updates") { releases.check() }
                 .disabled(releases.state == .checking)
@@ -405,6 +411,7 @@ struct SettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.red)
         }
+#endif
     }
 
     /// The switch shows what macOS has on file (`LoginItem.isRegistered`:

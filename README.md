@@ -2,7 +2,7 @@
   <img src="docs/assets/eye-open.svg" alt="Insomnia: an open eye with a round pupil and five lashes above it" width="112">
 </p>
 
-<h1 align="center">Insomnia</h1>
+<h1 align="center">Insomnia · Intel Edition</h1>
 
 <p align="center">
   <strong>Keep your Mac awake. Give the session an end time.</strong>
@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-536D78?style=flat-square"></a>
-  <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-303336?style=flat-square">
+  <img alt="Intel Mac with macOS 15 or later" src="https://img.shields.io/badge/Intel%20Mac-macOS%2015%2B-303336?style=flat-square">
   <img alt="Experimental source build" src="https://img.shields.io/badge/Status-experimental-536D78?style=flat-square">
 </p>
 
@@ -41,31 +41,33 @@
 
 ## Install
 
-Requires macOS 26 or later on an Apple Silicon Mac.
+This port by [MehrzadArianMehr](https://github.com/MehrzadArianMehr) is based on
+[Insomnia 0.2.0 by Krish Garg](https://github.com/krishhgg/Insomnia/releases/tag/v0.2.0).
+It requires an **Intel Mac running macOS 15 or later**. No Xcode or Swift
+installation is needed for the prebuilt download. For Apple Silicon, see
+[the upstream release](https://github.com/krishhgg/Insomnia/releases).
 
-Paste this into your coding agent:
+1. Download the Intel ZIP and `SHA256SUMS` from [Releases](https://github.com/MehrzadArianMehr/Insomnia/releases).
+2. With both files in the same folder, run `shasum -a 256 -c SHA256SUMS` there.
+3. Unzip the download and open **Install Insomnia.command**. Confirm the
+   prompt and enter your Mac administrator password in Terminal.
 
-```text
-Install the latest stable Insomnia release by following https://github.com/krishhgg/Insomnia/blob/main/skills/install-insomnia/SKILL.md. If a step needs my password, give me the command to run in Terminal.
-```
+The launcher and app are not notarized. macOS may block them the first time.
+After verifying the download, you can review that specific block in **System
+Settings → Privacy & Security → Open Anyway**. Alternatively, start the
+installer from Terminal with `bash "/path/to/Install Insomnia.command"`.
 
-For the newest nightly, write "the newest Insomnia nightly prerelease" in
-place of "the latest stable Insomnia release". Nightlies are built from `main`
-on each day it has new commits. They have the newest code and may be broken.
-
-To install a release yourself, follow [docs/install.md](docs/install.md). It
-covers both channels, how to check the download, and `v0.1.0`, which installs
-differently. Settings > General shows the installed version, and "Check for
-updates" there tells you whether a newer release exists without installing
-anything.
+Tested on an Intel MacBook Pro running macOS 15.8.2: app launch,
+recovery-agent launch, and starting and ending an awake session with the lid
+open. Closed-lid behavior has not been validated; automatic display brightness
+changes are unavailable on macOS 15.
 
 ### Build from source
 
-Needs Xcode with Swift 6.2 or later. Replace `v<version>` with the latest
-stable tag, or a nightly tag for the newest code:
+Needs Swift 6.1 or later and the macOS 15.5 SDK or later:
 
 ```bash
-git clone --branch v<version> --depth 1 https://github.com/krishhgg/Insomnia.git
+git clone --branch intel-sequoia https://github.com/MehrzadArianMehr/Insomnia.git
 cd Insomnia
 ./scripts/install.sh
 open "$HOME/Applications/Insomnia.app"

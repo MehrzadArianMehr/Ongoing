@@ -16,8 +16,8 @@
 #                                             scripts/ folder (in_checkout)
 #   ./install.sh --app /path/to/Insomnia.app  installs a prebuilt bundle, such
 #                                             as the one in a release zip
-#                                             (arm64 only, so this stops on a
-#                                             Mac without Apple Silicon), after
+#                                             (Apple Silicon by default, or
+#                                             Intel with --intel-release), after
 #                                             checking its signature, bundle
 #                                             identifier and version. Those
 #                                             show the bundle is intact, not
@@ -60,6 +60,8 @@ BASE64=/usr/bin/base64
 DITTO=/usr/bin/ditto
 CHMOD=/bin/chmod
 SYSCTL=/usr/sbin/sysctl
+FILE=/usr/bin/file
+SW_VERS=/usr/bin/sw_vers
 LOCKF=/usr/bin/lockf
 MV=/bin/mv
 RM=/bin/rm
@@ -110,7 +112,7 @@ CANDIDATE_DIR=""
 WORK=""
 
 step() { printf '\n==> %s\n' "$*"; }
-usage() { echo "usage: $0 [--app /path/to/Insomnia.app [--allow-unverified-origin]]" >&2; }
+usage() { echo "usage: $0 [--app /path/to/Insomnia.app [--intel-release] [--allow-unverified-origin]]" >&2; }
 # A command for the user to paste, each word quoted for the shell, so a space,
 # quote or $ in a path stays part of that path.
 command_line() { local line; line="$(printf '%q ' "$@")"; printf '%s' "${line% }"; }
@@ -227,14 +229,21 @@ loaded_state() { # -> yes | no | unknown:<rc>
 
 PREBUILT=""
 ALLOW_UNVERIFIED_ORIGIN=0
+INTEL_RELEASE=0
 while (( $# )); do
   case "$1" in
     --app) [[ $# -ge 2 ]] || { usage; exit 2; }; PREBUILT="$2"; shift 2 ;;
     --allow-unverified-origin) ALLOW_UNVERIFIED_ORIGIN=1; shift ;;
+    --intel-release) INTEL_RELEASE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage; exit 2 ;;
   esac
 done
+if (( INTEL_RELEASE )) && [[ -z "$PREBUILT" ]]; then
+  echo "--intel-release requires --app." >&2
+  usage
+  exit 1
+fi
 if (( ALLOW_UNVERIFIED_ORIGIN )) && [[ -z "$PREBUILT" ]]; then
   echo "--allow-unverified-origin applies to --app only; a source build has no download to vouch for." >&2
   usage
@@ -356,12 +365,17 @@ WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/insomnia-install.XXXXXX")"
 #    changed when this step fails.
 if [[ -n "$PREBUILT" ]]; then
   step "Checking the prebuilt bundle $PREBUILT"
-  # Release bundles are built for arm64 only (the Release workflow runs on
-  # Apple Silicon). hw.optional.arm64 describes the hardware, so a shell
-  # running under Rosetta on an Apple Silicon Mac still reads 1; an Intel
-  # Mac reads 0 or has no such key.
+  # Upstream release bundles are arm64 only. hw.optional.arm64 describes
+  # the hardware even under Rosetta; an Intel Mac reads 0 or has no such key.
   arm64="$("$SYSCTL" -n hw.optional.arm64 2>/dev/null || true)"
-  if [[ "$arm64" != 1 ]]; then
+  if (( INTEL_RELEASE )); then
+    macos_version="$("$SW_VERS" -productVersion)"
+    macos_major="${macos_version%%.*}"
+    if [[ "$arm64" == 1 || ! "$macos_major" =~ ^[0-9]+$ ]] || (( macos_major < 15 )); then
+      echo "Insomnia Intel Edition requires an Intel Mac with macOS 15 or later. Nothing was changed." >&2
+      exit 1
+    fi
+  elif [[ "$arm64" != 1 ]]; then
     echo "Release bundles of Insomnia run on Apple Silicon Macs only, and this Mac is not one ('sysctl -n hw.optional.arm64' gave ${arm64:-no value}). Build and install from a source checkout instead (README, Build from source). Nothing was changed." >&2
     exit 1
   fi
@@ -385,8 +399,15 @@ if [[ -n "$PREBUILT" ]]; then
   # nested code should a later build add any.
   if ! "$CODESIGN" --verify --strict --deep "$CHECKED_APP"; then
     echo "$PREBUILT fails 'codesign --verify --strict --deep': the download is damaged or was modified. Nothing was changed." >&2
-    echo "Check the zip against SHA256SUMS and 'gh attestation verify' (README, Install) and download it again." >&2
+    echo "Download the zip again and verify it using the instructions for that release (see SHA256SUMS)." >&2
     exit 1
+  fi
+  if (( INTEL_RELEASE )); then
+    executable="$CHECKED_APP/Contents/MacOS/Insomnia"
+    if [[ ! -x "$executable" || "$("$FILE" -b "$executable")" != "Mach-O 64-bit executable x86_64"* ]]; then
+      echo "$PREBUILT does not contain the expected Intel (x86_64) executable. Nothing was changed." >&2
+      exit 1
+    fi
   fi
   PREBUILT_ID="$("$PLUTIL" -extract CFBundleIdentifier raw -o - "$INFO_PLIST" 2>/dev/null || true)"
   if [[ "$PREBUILT_ID" != "$BUNDLE_ID" ]]; then
@@ -413,16 +434,22 @@ if [[ -n "$PREBUILT" ]]; then
   if (( ALLOW_UNVERIFIED_ORIGIN )); then
     echo "WARNING: the origin of Insomnia $PREBUILT_VERSION is not verified. Its signature shows the bundle is intact, not who made it."
     echo "--allow-unverified-origin: installing it anyway. Its backstop.sh will run as you at login and every 60 s."
-    echo "Continue only if you checked the zip yourself with SHA256SUMS and 'gh attestation verify' (README, Install)."
+    if (( INTEL_RELEASE )); then
+      echo "Continue only if you downloaded the Intel Edition ZIP from its GitHub release and checked it against SHA256SUMS."
+    else
+      echo "Continue only if you checked the zip yourself with SHA256SUMS and 'gh attestation verify' (README, Install)."
+    fi
     echo "Releases are not notarized, so macOS blocks the first launch of a downloaded one until you allow it in System Settings > Privacy & Security."
   else
+    prebuilt_args=(--allow-unverified-origin)
+    if (( INTEL_RELEASE )); then prebuilt_args+=(--intel-release); fi
+    prebuilt_args+=(--app "$PREBUILT")
     cat >&2 <<REFUSE
 The origin of Insomnia $PREBUILT_VERSION at $PREBUILT is not verified. Its signature shows the bundle is
 intact, not who made it: anyone can sign a bundle with this identifier, and this install.sh cannot tell
 where it came from. Installing it would run its backstop.sh as you at login and every 60 s. Nothing was changed.
-Verify the zip yourself first ('shasum -a 256 -c SHA256SUMS' and 'gh attestation verify' with --signer-workflow,
-see the README), then rerun with the flag that says so:
-  $(command_line "$0" --allow-unverified-origin --app "$PREBUILT")
+Verify the zip yourself first (see the README for this edition), then rerun with the flag that says so:
+  $(command_line "$0" "${prebuilt_args[@]}")
 REFUSE
     exit 1
   fi
