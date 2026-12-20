@@ -2,7 +2,7 @@
   <img src="docs/assets/eye-open.svg" alt="Insomnia: an open eye with a round pupil and five lashes above it" width="112">
 </p>
 
-<h1 align="center">Insomnia · Intel Edition</h1>
+<h1 align="center">Insomnia · Universal Edition</h1>
 
 <p align="center">
   <strong>Keep your Mac awake. Give the session an end time.</strong>
@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-536D78?style=flat-square"></a>
-  <img alt="Intel Mac with macOS 15 or later" src="https://img.shields.io/badge/Intel%20Mac-macOS%2015%2B-303336?style=flat-square">
+  <img alt="Intel and Apple Silicon Macs with macOS 15 or later" src="https://img.shields.io/badge/Intel%20%2B%20Apple%20Silicon-macOS%2015%2B-303336?style=flat-square">
   <img alt="Experimental source build" src="https://img.shields.io/badge/Status-experimental-536D78?style=flat-square">
 </p>
 
@@ -43,11 +43,12 @@
 
 This port by [MehrzadArianMehr](https://github.com/MehrzadArianMehr) is based on
 [Insomnia 0.2.0 by Krish Garg](https://github.com/krishhgg/Insomnia/releases/tag/v0.2.0).
-It requires an **Intel Mac running macOS 15 or later**. No Xcode or Swift
-installation is needed for the prebuilt download. For Apple Silicon, see
-[the upstream release](https://github.com/krishhgg/Insomnia/releases).
+The Universal download runs natively on **Intel and Apple Silicon Macs with
+macOS 15 or later**. No Xcode, Swift, or Rosetta installation is needed for
+the prebuilt download. The [Intel-only release](https://github.com/MehrzadArianMehr/Insomnia/releases/tag/intel-v0.2.0-1)
+is also available.
 
-1. Download the Intel ZIP and `SHA256SUMS` from [Releases](https://github.com/MehrzadArianMehr/Insomnia/releases).
+1. Download the Universal ZIP and `SHA256SUMS` from [Releases](https://github.com/MehrzadArianMehr/Insomnia/releases).
 2. With both files in the same folder, run `shasum -a 256 -c SHA256SUMS` there.
 3. Unzip the download and open **Install Insomnia.command**. Confirm the
    prompt and enter your Mac administrator password in Terminal.
@@ -72,6 +73,9 @@ cd Insomnia
 ./scripts/install.sh
 open "$HOME/Applications/Insomnia.app"
 ```
+
+To build a Universal app bundle, run
+`./scripts/build-app.sh --universal --output .build/universal-release`.
 
 <details>
 <summary><strong>What the installer changes on your Mac</strong></summary>

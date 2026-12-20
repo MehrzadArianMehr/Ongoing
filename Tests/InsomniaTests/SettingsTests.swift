@@ -107,7 +107,7 @@ final class SettingsTests: XCTestCase {
             SettingsView(
                 manager: manager, secrets: InMemoryHotspotSecretStore(),
                 locationPermission: LocationPermission(authorizationStatus: .notDetermined),
-                loginItem: loginItem, releases: ReleaseChecker())
+                loginItem: loginItem)
         }.make()
         // What showing it does first: the hosting controller sets the
         // window's content size limits from the form.
@@ -206,7 +206,7 @@ final class SettingsTests: XCTestCase {
             SettingsView(
                 manager: manager, secrets: InMemoryHotspotSecretStore(),
                 locationPermission: LocationPermission(authorizationStatus: .notDetermined),
-                loginItem: loginItem, releases: ReleaseChecker())
+                loginItem: loginItem)
         }.make()
         // Tall enough for every row, so none is left out of the layout.
         window.setContentSize(NSSize(width: 490, height: 3000))

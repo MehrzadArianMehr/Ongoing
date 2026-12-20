@@ -60,8 +60,6 @@ struct SettingsView: View {
     let locationPermission: LocationPermission
     /// Launch at login as macOS reports it, not as config.json remembers it.
     let loginItem: LoginItem
-    /// The "Check for updates" button's one request and its report.
-    let releases: ReleaseChecker
 
     @State private var editingApps = false
     @State private var editingHotspot = false
@@ -378,40 +376,14 @@ struct SettingsView: View {
             .formatted(.units(allowed: [.days, .hours, .minutes], width: .wide).locale(locale))
     }
 
-    /// The update check: one request to GitHub's releases list per click,
-    /// and the report under the buttons. It opens the releases page and
-    /// installs nothing; the installer run again is the upgrade.
-    @ViewBuilder
+    /// Downloads for this fork are published separately from upstream.
     private var releaseCheck: some View {
-#if arch(x86_64)
-        Link("Insomnia Intel Edition releases", destination: URL(string: "https://github.com/MehrzadArianMehr/Insomnia/releases")!)
-        Text("Download a new Intel Edition release and run its installer to upgrade.")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-#else
-        HStack {
-            Button(releases.state == .checking ? "Checking" : "Check for updates") { releases.check() }
-                .disabled(releases.state == .checking)
-            Button("Open releases page") { NSWorkspace.shared.open(GitHubReleaseFetcher.releasesPage) }
-        }
-        switch releases.state {
-        case .idle:
-            Text("Asks GitHub when you click, and installs nothing. To upgrade, run the installer again.")
+        VStack(alignment: .leading) {
+            Link("Open Insomnia releases", destination: URL(string: "https://github.com/MehrzadArianMehr/Insomnia/releases")!)
+            Text("To upgrade, download a new release and run its installer.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-        case .checking:
-            EmptyView()
-        case let .checked(report):
-            Text(report.summary)
-                .font(.caption)
-                .foregroundStyle(report.standing == .newerStableAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-                .textSelection(.enabled)
-        case let .failed(reason):
-            Text("Could not check: \(reason)")
-                .font(.caption)
-                .foregroundStyle(.red)
         }
-#endif
     }
 
     /// The switch shows what macOS has on file (`LoginItem.isRegistered`:

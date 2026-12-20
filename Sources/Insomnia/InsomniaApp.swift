@@ -27,7 +27,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let secrets: any HotspotSecretStore
     let locationPermission: LocationPermission
     let loginItem = LoginItem()
-    let releases = ReleaseChecker()
     private var statusItem: StatusItemController?
     private var settingsWindow: SettingsWindow?
     private var displaySleep: DisplaySleepObserver?
@@ -82,13 +81,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Log.error("could not save config after the launch at login check: \(error.localizedDescription)")
             }
         }
-        let settings = SettingsWindow { [manager, secrets, locationPermission, loginItem, releases] in
+        let settings = SettingsWindow { [manager, secrets, locationPermission, loginItem] in
             SettingsView(
                 manager: manager,
                 secrets: secrets,
                 locationPermission: locationPermission,
-                loginItem: loginItem,
-                releases: releases
+                loginItem: loginItem
             )
         }
         settingsWindow = settings

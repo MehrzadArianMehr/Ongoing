@@ -17,7 +17,7 @@
 #   ./install.sh --app /path/to/Insomnia.app  installs a prebuilt bundle, such
 #                                             as the one in a release zip
 #                                             (Apple Silicon by default, or
-#                                             Intel with --intel-release), after
+#                                             the Intel or Universal edition), after
 #                                             checking its signature, bundle
 #                                             identifier and version. Those
 #                                             show the bundle is intact, not
@@ -112,7 +112,7 @@ CANDIDATE_DIR=""
 WORK=""
 
 step() { printf '\n==> %s\n' "$*"; }
-usage() { echo "usage: $0 [--app /path/to/Insomnia.app [--intel-release] [--allow-unverified-origin]]" >&2; }
+usage() { echo "usage: $0 [--app /path/to/Insomnia.app [--intel-release | --universal-release] [--allow-unverified-origin]]" >&2; }
 # A command for the user to paste, each word quoted for the shell, so a space,
 # quote or $ in a path stays part of that path.
 command_line() { local line; line="$(printf '%q ' "$@")"; printf '%s' "${line% }"; }
@@ -229,18 +229,22 @@ loaded_state() { # -> yes | no | unknown:<rc>
 
 PREBUILT=""
 ALLOW_UNVERIFIED_ORIGIN=0
-INTEL_RELEASE=0
+EDITION=""
 while (( $# )); do
   case "$1" in
     --app) [[ $# -ge 2 ]] || { usage; exit 2; }; PREBUILT="$2"; shift 2 ;;
     --allow-unverified-origin) ALLOW_UNVERIFIED_ORIGIN=1; shift ;;
-    --intel-release) INTEL_RELEASE=1; shift ;;
+    --intel-release|--universal-release)
+      if [[ -n "$EDITION" ]]; then usage; exit 1; fi
+      EDITION="$1"
+      shift
+      ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage; exit 2 ;;
   esac
 done
-if (( INTEL_RELEASE )) && [[ -z "$PREBUILT" ]]; then
-  echo "--intel-release requires --app." >&2
+if [[ -n "$EDITION" && -z "$PREBUILT" ]]; then
+  echo "$EDITION requires --app." >&2
   usage
   exit 1
 fi
@@ -368,11 +372,15 @@ if [[ -n "$PREBUILT" ]]; then
   # Upstream release bundles are arm64 only. hw.optional.arm64 describes
   # the hardware even under Rosetta; an Intel Mac reads 0 or has no such key.
   arm64="$("$SYSCTL" -n hw.optional.arm64 2>/dev/null || true)"
-  if (( INTEL_RELEASE )); then
+  if [[ -n "$EDITION" ]]; then
     macos_version="$("$SW_VERS" -productVersion)"
     macos_major="${macos_version%%.*}"
-    if [[ "$arm64" == 1 || ! "$macos_major" =~ ^[0-9]+$ ]] || (( macos_major < 15 )); then
-      echo "Insomnia Intel Edition requires an Intel Mac with macOS 15 or later. Nothing was changed." >&2
+    if [[ ! "$macos_major" =~ ^[0-9]+$ ]] || (( macos_major < 15 )); then
+      echo "This edition requires macOS 15 or later. Nothing was changed." >&2
+      exit 1
+    fi
+    if [[ "$EDITION" == --intel-release && "$arm64" == 1 ]]; then
+      echo "Insomnia Intel Edition requires an Intel Mac. Use the Universal Edition on Apple Silicon. Nothing was changed." >&2
       exit 1
     fi
   elif [[ "$arm64" != 1 ]]; then
@@ -402,10 +410,21 @@ if [[ -n "$PREBUILT" ]]; then
     echo "Download the zip again and verify it using the instructions for that release (see SHA256SUMS)." >&2
     exit 1
   fi
-  if (( INTEL_RELEASE )); then
+  if [[ -n "$EDITION" ]]; then
     executable="$CHECKED_APP/Contents/MacOS/Insomnia"
-    if [[ ! -x "$executable" || "$("$FILE" -b "$executable")" != "Mach-O 64-bit executable x86_64"* ]]; then
+    if [[ ! -x "$executable" ]]; then
+      echo "$PREBUILT has no Insomnia executable. Nothing was changed." >&2
+      exit 1
+    fi
+    format="$(LC_ALL=C "$FILE" -b "$executable")"
+    format="${format%%$'\n'*}"
+    if [[ "$EDITION" == --intel-release && "$format" != "Mach-O 64-bit executable x86_64"* ]]; then
       echo "$PREBUILT does not contain the expected Intel (x86_64) executable. Nothing was changed." >&2
+      exit 1
+    fi
+    if [[ "$EDITION" == --universal-release ]] &&
+      [[ "$format" != *"Mach-O 64-bit executable x86_64"* || "$format" != *"Mach-O 64-bit executable arm64"* ]]; then
+      echo "$PREBUILT does not contain both Intel (x86_64) and Apple Silicon (arm64) executables. Nothing was changed." >&2
       exit 1
     fi
   fi
@@ -434,15 +453,15 @@ if [[ -n "$PREBUILT" ]]; then
   if (( ALLOW_UNVERIFIED_ORIGIN )); then
     echo "WARNING: the origin of Insomnia $PREBUILT_VERSION is not verified. Its signature shows the bundle is intact, not who made it."
     echo "--allow-unverified-origin: installing it anyway. Its backstop.sh will run as you at login and every 60 s."
-    if (( INTEL_RELEASE )); then
-      echo "Continue only if you downloaded the Intel Edition ZIP from its GitHub release and checked it against SHA256SUMS."
+    if [[ -n "$EDITION" ]]; then
+      echo "Continue only if you downloaded this ZIP from its GitHub release and checked it against SHA256SUMS."
     else
       echo "Continue only if you checked the zip yourself with SHA256SUMS and 'gh attestation verify' (README, Install)."
     fi
     echo "Releases are not notarized, so macOS blocks the first launch of a downloaded one until you allow it in System Settings > Privacy & Security."
   else
     prebuilt_args=(--allow-unverified-origin)
-    if (( INTEL_RELEASE )); then prebuilt_args+=(--intel-release); fi
+    if [[ -n "$EDITION" ]]; then prebuilt_args+=("$EDITION"); fi
     prebuilt_args+=(--app "$PREBUILT")
     cat >&2 <<REFUSE
 The origin of Insomnia $PREBUILT_VERSION at $PREBUILT is not verified. Its signature shows the bundle is

@@ -3,7 +3,7 @@
 # source installs, and .github/workflows/release.yml runs it for the
 # downloadable package, so both produce the same bundle.
 #
-# Usage: scripts/build-app.sh --output DIR
+# Usage: scripts/build-app.sh --output DIR [--universal]
 #   Writes DIR/Insomnia.app, replacing a bundle already at that path. DIR is
 #   created if needed. Prints the bundle path last.
 #
@@ -23,14 +23,17 @@ RM=/bin/rm
 MKDIR=/bin/mkdir
 CP=/bin/cp
 CHMOD=/bin/chmod
+LIPO=/usr/bin/lipo
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-usage() { echo "usage: $0 --output DIR" >&2; }
+usage() { echo "usage: $0 --output DIR [--universal]" >&2; }
 OUTPUT=""
+UNIVERSAL=0
 while (( $# )); do
   case "$1" in
     --output) [[ $# -ge 2 ]] || { usage; exit 2; }; OUTPUT="$2"; shift 2 ;;
+    --universal) UNIVERSAL=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage; exit 2 ;;
   esac
@@ -85,17 +88,18 @@ if [[ "${INSOMNIA_LID_SIMULATION:-}" == 1 ]]; then
 fi
 # ${arr[@]+"${arr[@]}"}: an empty array expands to nothing under set -u on
 # the bash 3.2 that ships with macOS.
-build_rc=0
-"$SWIFT" build -c release ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"} || build_rc=$?
-if (( build_rc != 0 )); then
-  stale="$(stale_package_interfaces)"
-  if [[ -n "$stale" ]]; then
-    listed="" remove=""
-    while IFS= read -r f; do
-      listed+="  $f"$'\n'"    written by $(interface_compiler "$f")"$'\n'
-      remove+=" $(printf '%q' "$f")"
-    done <<< "$stale"
-    cat >&2 <<STALE
+build_app_binary() {
+  local build_rc=0 stale listed remove f
+  "$SWIFT" build -c release ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"} "$@" || build_rc=$?
+  if (( build_rc != 0 )); then
+    stale="$(stale_package_interfaces)"
+    if [[ -n "$stale" ]]; then
+      listed="" remove=""
+      while IFS= read -r f; do
+        listed+="  $f"$'\n'"    written by $(interface_compiler "$f")"$'\n'
+        remove+=" $(printf '%q' "$f")"
+      done <<< "$stale"
+      cat >&2 <<STALE
 
 The build failed. The Swift toolchain it used also holds package interfaces
 written by an older Swift than the ones beside them:
@@ -108,18 +112,31 @@ Xcode that did not delete the previous version's files leaves them behind.
 Delete them (or reinstall the Command Line Tools or Xcode), then rerun:
   sudo rm$remove
 STALE
+    fi
+    return "$build_rc"
   fi
-  exit "$build_rc"
+  BIN="$("$SWIFT" build -c release ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"} "$@" --show-bin-path)/Insomnia"
+  [[ -x "$BIN" ]] || { echo "binary not found at $BIN" >&2; return 1; }
+}
+
+if (( UNIVERSAL )); then
+  build_app_binary --triple x86_64-apple-macosx15.0
+  INTEL_BIN="$BIN"
+  build_app_binary --triple arm64-apple-macosx15.0
+else
+  build_app_binary
 fi
-BIN="$("$SWIFT" build -c release ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"} --show-bin-path)/Insomnia"
-[[ -x "$BIN" ]] || { echo "binary not found at $BIN" >&2; exit 1; }
 
 # 2. Bundle ------------------------------------------------------------------
 APP="$OUTPUT/Insomnia.app"
 step "Assembling $APP"
 "$RM" -rf "$APP"
 "$MKDIR" -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-"$CP" "$BIN" "$APP/Contents/MacOS/Insomnia"
+if (( UNIVERSAL )); then
+  "$LIPO" -create "$INTEL_BIN" "$BIN" -output "$APP/Contents/MacOS/Insomnia"
+else
+  "$CP" "$BIN" "$APP/Contents/MacOS/Insomnia"
+fi
 "$CP" "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 "$CP" "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 # backstop.sh goes into the bundle before it is signed, so the signature's
