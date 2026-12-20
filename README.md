@@ -47,8 +47,8 @@ to macOS 15, released an Intel build, and then made a Universal build for
 Intel and Apple Silicon.
 
 On my setup, Claude was the only coding app I could count on to keep working
-when I closed the lid. For this release, I fixed a macOS 15 recovery bug that
-could keep an awake session from being managed correctly. I also made sure
+when I closed the lid. For this release, I fixed a macOS 15 recovery bug and
+a notification crash that could interrupt longer awake sessions. I also made sure
 OpenCode gets the same default keep-running protection as Claude and Codex.
 The three dots in the new eye are for **Claude, Codex, and OpenCode**.
 
@@ -73,8 +73,8 @@ installer from Terminal with `bash "/path/to/Install Insomniacs.command"`.
 
 Tested on an Intel MacBook Pro running macOS 15.8.2: app launch,
 recovery-agent launch, and starting and ending an awake session with the lid
-open. Closed-lid behavior has not been validated; automatic display brightness
-changes are unavailable on macOS 15. Background coding and tool processes
+open. Automatic display brightness changes are unavailable on macOS 15.
+Background coding and tool processes
 can run with the screen locked, but actions that need to see or click the
 desktop can still be blocked by the lock screen.
 
