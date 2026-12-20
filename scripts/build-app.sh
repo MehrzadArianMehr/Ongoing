@@ -120,9 +120,10 @@ STALE
 }
 
 if (( UNIVERSAL )); then
-  build_app_binary --triple x86_64-apple-macosx15.0
+  # SwiftPM shares its build database between triples within a scratch path.
+  build_app_binary --scratch-path "$ROOT/.build/universal-x86_64" --triple x86_64-apple-macosx15.0
   INTEL_BIN="$BIN"
-  build_app_binary --triple arm64-apple-macosx15.0
+  build_app_binary --scratch-path "$ROOT/.build/universal-arm64" --triple arm64-apple-macosx15.0
 else
   build_app_binary
 fi

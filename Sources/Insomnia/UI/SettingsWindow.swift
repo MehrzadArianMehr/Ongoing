@@ -37,7 +37,7 @@ final class SettingsWindow {
     func make() -> NSWindow {
         let host = NSHostingController(rootView: content())
         let window = NSWindow(contentViewController: host)
-        window.title = "Insomnia Settings"
+        window.title = "Insomniacs Settings"
         // Resizable only so it can fit the screen (the form fixes the
         // width). HIG Settings: minimize and zoom dimmed; the menu bar icon
         // reopens it.

@@ -311,15 +311,22 @@ fi
 
 # plutil -extract <key> raw prints the scalar; returns non-zero if missing.
 extract() { # file keypath
-  "$PLUTIL" -extract "$2" raw -o - "$1" 2>/dev/null
+  read_plist -extract "$2" raw -o - "$1"
 }
 extract_json() { # file keypath
-  "$PLUTIL" -extract "$2" json -o - "$1" 2>/dev/null
+  read_plist -extract "$2" json -o - "$1"
 }
 # Type name of a keypath (bool, integer, float, string, array, dictionary,
 # "(any)" for null); empty if the key is absent.
 type_of() { # file keypath
-  "$PLUTIL" -type "$2" -o - "$1" 2>/dev/null || true
+  read_plist -type "$2" -o - "$1" || true
+}
+# macOS 15 writes missing-key diagnostics to stdout with "-o -".
+# Emit only successful output. The sentinel preserves its trailing newlines.
+read_plist() {
+  local output
+  output="$("$PLUTIL" "$@" 2>/dev/null && printf '.')" || return 1
+  printf '%s' "${output%.}"
 }
 is_true() { # file key
   [[ "$(extract "$1" "$2" || true)" == "true" ]]

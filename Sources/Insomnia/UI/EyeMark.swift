@@ -54,7 +54,7 @@ nonisolated struct EyeLashFade: ViewModifier, Animatable {
     }
 }
 
-/// The pupil with its highlight bitten out, for filling.
+/// The three pupil dots, for filling.
 struct EyePupil: Shape {
     func path(in rect: CGRect) -> Path {
         Path(EyeMarkGeometry.pupil(in: rect))
@@ -64,7 +64,7 @@ struct EyePupil: Shape {
 /// The pupil as the blink draws it: scaled about its own centre and faded,
 /// then clipped to the lens outline, so neither the opening spring's
 /// overshoot nor a blink interrupted at its peak can show it outside the
-/// lens. The highlight bite is part of the same path, so it is clipped too.
+/// lens.
 struct EyePupilLayer: View {
     var scale: CGFloat
     var opacity: CGFloat

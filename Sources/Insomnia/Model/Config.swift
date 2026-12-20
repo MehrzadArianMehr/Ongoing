@@ -198,6 +198,7 @@ struct Config: Codable, Equatable, Sendable {
         "com.google.antigravity",         // Antigravity
         "com.anthropic.claudefordesktop", // Claude
         "com.openai.codex",               // ChatGPT (hosts Codex and computer use)
+        "ai.opencode.desktop",            // OpenCode (installed)
         "io.tailscale.ipn.macsys",        // Tailscale
         "ai.elementlabs.lmstudio",        // LM Studio
         "com.electron.ollama",            // Ollama
@@ -243,6 +244,10 @@ struct Config: Codable, Equatable, Sendable {
         lockScreenOnLidClose = try c.decodeIfPresent(Bool.self, forKey: .lockScreenOnLidClose) ?? d.lockScreenOnLidClose
         lowPowerOnLidClose = try c.decodeIfPresent(Bool.self, forKey: .lowPowerOnLidClose) ?? d.lowPowerOnLidClose
         agentList = try c.decodeIfPresent([String].self, forKey: .agentList) ?? d.agentList
+        // Upgrade the previous default without changing custom Keep running lists.
+        if agentList == Self.defaultAgentList.filter({ $0 != "ai.opencode.desktop" }) {
+            agentList = Self.defaultAgentList
+        }
         disableAppNapForAgents = try c.decodeIfPresent(Bool.self, forKey: .disableAppNapForAgents) ?? d.disableAppNapForAgents
         lowPowerFloor = try c.decodeIfPresent(Int.self, forKey: .lowPowerFloor) ?? d.lowPowerFloor
         endFloor = try c.decodeIfPresent(Int.self, forKey: .endFloor) ?? d.endFloor

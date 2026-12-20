@@ -379,7 +379,7 @@ struct SettingsView: View {
     /// Downloads for this fork are published separately from upstream.
     private var releaseCheck: some View {
         VStack(alignment: .leading) {
-            Link("Open Insomnia releases", destination: URL(string: "https://github.com/MehrzadArianMehr/Insomnia/releases")!)
+            Link("Open Insomniacs releases", destination: URL(string: "https://github.com/MehrzadArianMehr/Insomnia/releases")!)
             Text("To upgrade, download a new release and run its installer.")
                 .font(.caption)
                 .foregroundStyle(.secondary)

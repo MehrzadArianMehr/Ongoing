@@ -3,7 +3,7 @@ import CoreGraphics
 import SwiftUI
 #endif
 
-/// The soft charcoal palette from the approved identity spec, as plain values.
+/// The app's palette as plain values.
 /// The icon generator compiles this file directly, so the palette itself
 /// needs neither SwiftUI nor AppKit; the `Color` conversion at the bottom is
 /// guarded so it only comes along where SwiftUI exists. Semantic colours
@@ -25,10 +25,10 @@ enum BrandPalette {
         }
     }
 
-    /// App icon tile: a mid charcoal grey.
-    static let midnight = RGB(hex: 0x303336)
-    /// The mark on the app icon: a warm off-white.
-    static let moonWhite = RGB(hex: 0xE6E3DD)
+    static let iconWhite = RGB(hex: 0xFFFFFF)
+    static let iconSilver = RGB(hex: 0xCED6E2)
+    /// Deep blue inspired by the Windows XP stop screen.
+    static let screenBlue = RGB(hex: 0x0000AA)
     /// Active state: focus and hold rings. The menu bar mark itself stays monochrome.
     static let violet = RGB(hex: 0xA6BBC3)
 }

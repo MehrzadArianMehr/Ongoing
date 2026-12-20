@@ -112,7 +112,7 @@ CANDIDATE_DIR=""
 WORK=""
 
 step() { printf '\n==> %s\n' "$*"; }
-usage() { echo "usage: $0 [--app /path/to/Insomnia.app [--intel-release | --universal-release] [--allow-unverified-origin]]" >&2; }
+usage() { echo "usage: $0 [--reuse-sudoers] [--app /path/to/Insomnia.app [--intel-release | --universal-release] [--allow-unverified-origin]]" >&2; }
 # A command for the user to paste, each word quoted for the shell, so a space,
 # quote or $ in a path stays part of that path.
 command_line() { local line; line="$(printf '%q ' "$@")"; printf '%s' "${line% }"; }
@@ -230,10 +230,12 @@ loaded_state() { # -> yes | no | unknown:<rc>
 PREBUILT=""
 ALLOW_UNVERIFIED_ORIGIN=0
 EDITION=""
+REUSE_SUDOERS=0
 while (( $# )); do
   case "$1" in
     --app) [[ $# -ge 2 ]] || { usage; exit 2; }; PREBUILT="$2"; shift 2 ;;
     --allow-unverified-origin) ALLOW_UNVERIFIED_ORIGIN=1; shift ;;
+    --reuse-sudoers) REUSE_SUDOERS=1; shift ;;
     --intel-release|--universal-release)
       if [[ -n "$EDITION" ]]; then usage; exit 1; fi
       EDITION="$1"
@@ -495,20 +497,24 @@ fi
 #    The password prompt comes first: until the rule is installed and proven
 #    effective, the running app is not asked to quit and neither the bundle
 #    (backstop.sh included) nor the LaunchAgent are touched.
-step "Writing $SUDOERS (requires your password once)"
-TMP_SUDOERS="$("$MKTEMP")"
-cat > "$TMP_SUDOERS" <<SUDO
+if (( REUSE_SUDOERS )); then
+  step "Checking existing pmset permissions"
+else
+  step "Writing $SUDOERS (requires your password once)"
+  TMP_SUDOERS="$("$MKTEMP")"
+  cat > "$TMP_SUDOERS" <<SUDO
 # Installed by Insomnia install.sh. Exactly four commands, nothing else.
 $USER ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 1
 $USER ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0
 $USER ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 1
 $USER ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 0
 SUDO
-if "$SUDO" visudo -cf "$TMP_SUDOERS" >/dev/null; then
-  "$SUDO" install -m 0440 -o root -g wheel "$TMP_SUDOERS" "$SUDOERS"
-else
-  echo "sudoers file failed validation (or sudo did not authenticate); not installed. Nothing was changed." >&2
-  exit 1
+  if "$SUDO" visudo -cf "$TMP_SUDOERS" >/dev/null; then
+    "$SUDO" install -m 0440 -o root -g wheel "$TMP_SUDOERS" "$SUDOERS"
+  else
+    echo "sudoers file failed validation (or sudo did not authenticate); not installed. Nothing was changed." >&2
+    exit 1
+  fi
 fi
 # The backstop cannot undo anything without the rule, so stop here. Checked
 # again once this run holds the recovery lock (step 5).

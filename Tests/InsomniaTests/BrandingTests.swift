@@ -56,15 +56,15 @@ final class BrandingTests: XCTestCase {
                 }
             }
         }
-        XCTAssertGreaterThan(pupilPixels, size * size / 40, "the pupil is a solid disc, not a dot")
+        XCTAssertGreaterThan(pupilPixels, size * size / 40, "the three dots have visible ink")
         XCTAssertEqual(pupilOnOutline, 0, "the pupil must not touch the eye outline")
         XCTAssertEqual(pupilOutsideEye, 0, "the pupil must sit inside the eye")
         XCTAssertGreaterThan(lashPixels, 5 * size / 8, "five lashes are drawn")
         XCTAssertEqual(lashOnOutline, 0, "the lashes must not touch the eye outline")
         XCTAssertEqual(lashInsideEye, 0, "the lashes stand outside the eye")
-        // Only the outline, the pupil and the lashes: one closed outline, one closed pupil, five open lashes.
+        // One closed outline, three closed dots, and five open lashes.
         XCTAssertEqual(subpathCount(eye), 1)
-        XCTAssertEqual(subpathCount(EyeMarkGeometry.pupil(in: rect)), 1)
+        XCTAssertEqual(subpathCount(EyeMarkGeometry.pupil(in: rect)), 3)
         XCTAssertEqual(subpathCount(EyeMarkGeometry.lashes(in: rect, side: .above)), 5)
     }
 
@@ -95,11 +95,12 @@ final class BrandingTests: XCTestCase {
         // Half way between the tile and the ink is half coverage, where the
         // expected raster's alpha is also half; a few edge pixels can round
         // either way, nothing more.
-        let halfInk = (luminance(BrandPalette.midnight) + luminance(BrandPalette.moonWhite)) / 2
+        let markInk = luminance(BrandPalette.screenBlue)
         var ink = 0, mismatches = 0
         for y in 0..<pixels {
             for x in 0..<pixels {
-                let isInk = drawn.alpha(x, y) > 0.99 && drawn.luminance(x, y) > halfInk
+                let halfInk = (tileLuminance(x: x, y: y, scale: scale) + markInk) / 2
+                let isInk = drawn.alpha(x, y) > 0.99 && drawn.luminance(x, y) < halfInk
                 if isInk { ink += 1 }
                 if isInk != (expected.alpha(x, y) > 0.5) { mismatches += 1 }
             }
@@ -111,7 +112,7 @@ final class BrandingTests: XCTestCase {
         let below = EyeMarkGeometry.lashes(in: mark, side: .below)
         for point in points(of: below) {
             let x = Int(point.x * scale), y = Int(point.y * scale)
-            XCTAssertLessThan(drawn.luminance(x, y), 0.3, "no lash below the icon's eye at \(point)")
+            XCTAssertGreaterThan(drawn.luminance(x, y), 0.7, "no lash below the icon's eye at \(point)")
         }
     }
 
@@ -155,11 +156,12 @@ final class BrandingTests: XCTestCase {
             ctx.addPath(EyeMarkGeometry.pupil(in: mark))
             ctx.fillPath()
         }
-        let tileInk = luminance(BrandPalette.midnight), markInk = luminance(BrandPalette.moonWhite)
+        let markInk = luminance(BrandPalette.screenBlue)
         var mismatches = 0
         var weight: CGFloat = 0, weightedY: CGFloat = 0
         for y in 0..<pixels {
             for x in 0..<pixels where drawn.alpha(x, y) > 0.99 {
+                let tileInk = tileLuminance(x: x, y: y, scale: scale)
                 let coverage = min(max((drawn.luminance(x, y) - tileInk) / (markInk - tileInk), 0), 1)
                 // Coverage against coverage, not each against a half-way
                 // threshold: the eye's axis falls on a pixel boundary at
@@ -171,8 +173,6 @@ final class BrandingTests: XCTestCase {
         }
         XCTAssertEqual(mismatches, 0, "the 16px icon differs from the lash-free eye at \(mismatches) pixels")
         XCTAssertGreaterThan(weight, 20, "the eye is drawn at 16 pixels")
-        // The pupil's highlight takes a little ink from above the axis,
-        // which moves the balance down by a few hundredths of a pixel.
         let centre = AppIconArtwork.tile.midY * scale
         XCTAssertEqual(weightedY / weight, centre, accuracy: 0.25, "the eye's ink is centred down the 16px tile")
     }
@@ -195,7 +195,7 @@ final class BrandingTests: XCTestCase {
             }
             return midpoints
         }
-        /// The brightest of each midpoint's pixel and its two horizontal neighbours.
+        /// The darkest of each midpoint's pixel and its two horizontal neighbours.
         func lashLight(_ pixels: Int) throws -> [CGFloat] {
             let px = IconPixels(try XCTUnwrap(AppIconArtwork.render(pixels: pixels)))
             let scale = CGFloat(pixels) / AppIconArtwork.canvas
@@ -203,26 +203,33 @@ final class BrandingTests: XCTestCase {
             var lights: [CGFloat] = []
             for mid in midpoints(mark) {
                 let x = Int(mid.x * scale), y = Int(mid.y * scale)
-                var brightest: CGFloat = 0
-                for dx in -1...1 { brightest = max(brightest, px.luminance(x + dx, y)) }
-                lights.append(brightest)
+                var darkest: CGFloat = 1
+                for dx in -1...1 { darkest = min(darkest, px.luminance(x + dx, y)) }
+                lights.append(darkest)
             }
             return lights
         }
         let at16 = try lashLight(16)
         for light in at16 {
-            XCTAssertLessThan(light, 0.45, "no lashes at 16 pixels: \(at16)")
+            XCTAssertGreaterThan(light, 0.55, "no lashes at 16 pixels: \(at16)")
         }
         for pixels in [32, 64, 1024] {
             let lights = try lashLight(pixels)
             for light in lights {
-                XCTAssertGreaterThan(light, 0.5, "lashes at \(pixels) pixels: \(lights)")
+                XCTAssertLessThan(light, 0.5, "lashes at \(pixels) pixels: \(lights)")
             }
         }
     }
 
     private func luminance(_ rgb: BrandPalette.RGB) -> CGFloat {
         0.2126 * rgb.red + 0.7152 * rgb.green + 0.0722 * rgb.blue
+    }
+
+    private func tileLuminance(x: Int, y: Int, scale: CGFloat) -> CGFloat {
+        let tile = AppIconArtwork.tile
+        let distance = (CGFloat(x + y) + 1) / scale - tile.minX - tile.minY
+        let t = min(max(distance / (tile.width + tile.height), 0), 1)
+        return (1 - t) * luminance(BrandPalette.iconWhite) + t * luminance(BrandPalette.iconSilver)
     }
 
     @MainActor
@@ -297,13 +304,18 @@ final class BrandingTests: XCTestCase {
         }
 
         let pupil = EyeMarkGeometry.pupil(in: grid)
-        XCTAssertEqual(subpathCount(pupil), 1)
+        XCTAssertEqual(subpathCount(pupil), 3)
         for point in points(of: pupil) {
             XCTAssertTrue(lens.contains(point), "the pupil sits inside the lens: \(point)")
         }
-        // Solid at the centre, open at the highlight.
-        XCTAssertTrue(pupil.contains(EyeMarkGeometry.pupilCenter))
-        XCTAssertFalse(pupil.contains(EyeMarkGeometry.highlightCenter))
+        let centre = EyeMarkGeometry.pupilCenter
+        let spacing = EyeMarkGeometry.pupilSpacing
+        for offset in [-spacing, 0, spacing] {
+            XCTAssertTrue(pupil.contains(CGPoint(x: centre.x + offset, y: centre.y)))
+        }
+        for offset in [-spacing / 2, spacing / 2] {
+            XCTAssertFalse(pupil.contains(CGPoint(x: centre.x + offset, y: centre.y)))
+        }
 
     }
 
@@ -383,7 +395,7 @@ final class BrandingTests: XCTestCase {
                 if outline.alpha(x, y) > 0.05 { overlap += 1 }
             }
         }
-        XCTAssertGreaterThan(pupilPixels, size * size / 40, "the pupil is a solid disc, not a dot")
+        XCTAssertGreaterThan(pupilPixels, size * size / 40, "the three dots have visible ink")
         XCTAssertEqual(overlap, 0, "the pupil must not touch the eye outline")
     }
 

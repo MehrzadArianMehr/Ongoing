@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 
 /// The app icon as one drawing. It is the menu bar's open eye,
-/// `EyeMarkGeometry` at progress 1, with the lens, the pupil and the five
-/// lashes above the upper lid in moon-white on a charcoal rounded tile.
+/// `EyeMarkGeometry` at progress 1, with a blue lens, three dots and five
+/// lashes on a white-to-silver rounded tile.
 /// scripts/generate-app-icon.sh compiles this file with the geometry and
 /// palette into the icon generator, which writes the PNG, the ICNS members
 /// and the README SVG. PackagingTests renders this drawing and compares it
@@ -23,7 +23,7 @@ enum AppIconArtwork {
     /// The thinnest stroke, in device pixels. The design stroke is 1.5 grid
     /// units, 0.61 px at 16 pixels and 1.22 px at 32, so this floor only
     /// thickens the 16 pixel member. A 0.61 px line covers at most 61% of
-    /// any pixel, which draws the outline grey instead of moon-white.
+    /// any pixel, which washes out the blue outline.
     static let minimumStrokePixels: CGFloat = 1
 
     /// `render` draws the five lashes from this many pixels up. At 16
@@ -99,13 +99,23 @@ enum AppIconArtwork {
     /// the stroke floor, and `lashes` says whether to draw the five lashes.
     static func draw(in ctx: CGContext, scale: CGFloat, lashes: Bool) {
         let corner = tile.width * cornerShare
+        let gradient = CGGradient(
+            colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+            colors: [BrandPalette.iconWhite.cgColor, BrandPalette.iconSilver.cgColor] as CFArray,
+            locations: [0, 1]
+        )!
+        ctx.saveGState()
         ctx.addPath(CGPath(roundedRect: tile, cornerWidth: corner, cornerHeight: corner, transform: nil))
-        ctx.setFillColor(BrandPalette.midnight.cgColor)
-        ctx.fillPath()
+        ctx.clip()
+        ctx.drawLinearGradient(
+            gradient, start: CGPoint(x: tile.minX, y: tile.minY),
+            end: CGPoint(x: tile.maxX, y: tile.maxY), options: []
+        )
+        ctx.restoreGState()
 
         let square = lashes ? mark : markWithoutLashes
         let stroke = max(EyeLensGeometry.lineWidth(for: square.width), minimumStrokePixels / scale)
-        ctx.setStrokeColor(BrandPalette.moonWhite.cgColor)
+        ctx.setStrokeColor(BrandPalette.screenBlue.cgColor)
         ctx.setLineWidth(stroke)
         ctx.setLineCap(.round)
         ctx.setLineJoin(.round)
@@ -115,7 +125,7 @@ enum AppIconArtwork {
             ctx.addPath(EyeMarkGeometry.lashes(in: square, side: .above))
             ctx.strokePath()
         }
-        ctx.setFillColor(BrandPalette.moonWhite.cgColor)
+        ctx.setFillColor(BrandPalette.screenBlue.cgColor)
         ctx.addPath(EyeMarkGeometry.pupil(in: square))
         ctx.fillPath()
     }
@@ -129,15 +139,21 @@ enum AppIconArtwork {
     static func svg() -> String {
         let grid = CGRect(x: 0, y: 0, width: EyeLensGeometry.designSize, height: EyeLensGeometry.designSize)
         let scale = mark.width / EyeLensGeometry.designSize
-        let ink = hex(BrandPalette.moonWhite)
+        let ink = hex(BrandPalette.screenBlue)
         let strokeAttributes = "fill=\"none\" stroke=\"\(ink)\" stroke-width=\"\(number(EyeLensGeometry.strokeUnits))\" stroke-linecap=\"round\" stroke-linejoin=\"round\""
         return """
         <svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="\(number(tile.minX)) \(number(tile.minY)) \(number(tile.width)) \(number(tile.height))" role="img" aria-labelledby="eo-title eo-desc">
-          <title id="eo-title">Insomnia</title>
-          <desc id="eo-desc">The Insomnia mark: an open almond-shaped eye with a round pupil and five lashes above the upper lid, drawn in moon-white on a charcoal rounded tile.</desc>
+          <title id="eo-title">Insomniacs</title>
+          <desc id="eo-desc">A deep blue eye with three dots and five lashes on a white-to-silver rounded tile.</desc>
           <!-- scripts/generate-app-icon.sh writes this file from AppIconArtwork, and PackagingTests fails if the two differ, so edit the Swift drawing and rerun the script. The layout matches the app icon: an \(number(tile.width))-unit tile inset \(number(tileInset)) units in a \(number(canvas)) canvas, corners at \(number(cornerShare * 100))% of the tile, the 24-unit mark grid at \(number(markShare * 100))% of the tile side. -->
-          <rect x="\(number(tile.minX))" y="\(number(tile.minY))" width="\(number(tile.width))" height="\(number(tile.height))" rx="\(number(tile.width * cornerShare))" fill="\(hex(BrandPalette.midnight))"/>
-          <!-- EyeMarkGeometry at progress 1 on its 24-unit grid. The paths are the lens, closed by two cubic lids, then the pupil with the highlight cut as a notch from its upper right edge, then the five lashes above the upper lid. -->
+          <defs>
+            <linearGradient id="eo-silver" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="\(hex(BrandPalette.iconWhite))"/>
+              <stop offset="100%" stop-color="\(hex(BrandPalette.iconSilver))"/>
+            </linearGradient>
+          </defs>
+          <rect x="\(number(tile.minX))" y="\(number(tile.minY))" width="\(number(tile.width))" height="\(number(tile.height))" rx="\(number(tile.width * cornerShare))" fill="url(#eo-silver)"/>
+          <!-- Lens, three dots, and lashes on the common eye grid. -->
           <g transform="translate(\(number(mark.minX)) \(number(mark.minY))) scale(\(number(scale)))">
             <path d="\(pathData(EyeMarkGeometry.lens(in: grid)))" \(strokeAttributes)/>
             <path d="\(pathData(EyeMarkGeometry.pupil(in: grid)))" fill="\(ink)"/>

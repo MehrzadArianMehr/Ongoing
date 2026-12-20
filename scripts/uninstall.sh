@@ -135,6 +135,7 @@ DEFAULT_AGENTS=(
   com.google.antigravity          # Antigravity
   com.anthropic.claudefordesktop  # Claude
   com.openai.codex                # ChatGPT (hosts Codex and computer use)
+  ai.opencode.desktop             # OpenCode
   io.tailscale.ipn.macsys         # Tailscale
   ai.elementlabs.lmstudio         # LM Studio
   com.electron.ollama             # Ollama
@@ -226,13 +227,20 @@ case "$APP_SUPPORT" in /*) ;; *) echo "refusing: app support path is not absolut
 [[ "$(basename "$APP")" == "Insomnia.app" ]] || { echo "refusing: $APP is not an Insomnia.app bundle path" >&2; exit 1; }
 
 extract() { # file keypath (raw scalar; non-zero if missing)
-  "$PLUTIL" -extract "$2" raw -o - "$1" 2>/dev/null
+  read_plist -extract "$2" raw -o - "$1"
 }
 extract_json() { # file keypath
-  "$PLUTIL" -extract "$2" json -o - "$1" 2>/dev/null
+  read_plist -extract "$2" json -o - "$1"
 }
 type_of() { # file keypath -> bool|integer|float|string|array|dictionary|(any); empty if absent
-  "$PLUTIL" -type "$2" -o - "$1" 2>/dev/null || true
+  read_plist -type "$2" -o - "$1" || true
+}
+# macOS 15 writes missing-key diagnostics to stdout with "-o -".
+# Keep successful output verbatim, including trailing newlines.
+read_plist() {
+  local output
+  output="$("$PLUTIL" "$@" 2>/dev/null && printf '.')" || return 1
+  printf '%s' "${output%.}"
 }
 
 # Prints one line per way the app's records about a kept display entry would

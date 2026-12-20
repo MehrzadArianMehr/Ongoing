@@ -168,7 +168,7 @@ struct StatusRootView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Insomnia")
+        .accessibilityLabel("Insomniacs")
         .accessibilityValue(Self.popoverAccessibilityValue(
             running: isRunning,
             starting: model.phase == .starting,
@@ -250,10 +250,10 @@ struct StatusRootView: View {
             }
             .onTapGesture(perform: onTapIcon)
             .accessibilityAction { (onActivateIcon ?? onTapIcon)() }
-            .accessibilityLabel("Insomnia")
+            .accessibilityLabel("Insomniacs")
             .accessibilityAddTraits(.isButton)
             .accessibilityValue(eyeAccessibilityValue)
-            .help(compact ? "Open Insomnia" : "Insomnia")
+            .help(compact ? "Open Insomniacs" : "Insomniacs")
     }
 
     /// The time left when the bar shows no countdown beside the eye,

@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/assets/eye-open.svg" alt="Insomnia: an open eye with a round pupil and five lashes above it" width="112">
+  <img src="docs/assets/eye-open.svg" alt="Insomniacs: a blue eye with three dots on a white-to-silver tile" width="112">
 </p>
 
-<h1 align="center">Insomnia · Universal Edition</h1>
+<h1 align="center">Insomniacs</h1>
 
 <p align="center">
   <strong>Keep your Mac awake. Give the session an end time.</strong>
 </p>
 
 <p align="center">
-  A macOS menu bar app for timed awake sessions. Insomnia is an eye icon that
+  A macOS menu bar app for timed awake sessions. Insomniacs is an eye icon that
   lives in your MacBook menu bar. It has no Dock icon and no main window. Set
   how long your Mac stays awake, choose what happens when the lid closes, and
   see when something could not be undone.
@@ -39,6 +39,19 @@
   <img src="docs/assets/session-flow.svg" alt="Illustrated menu-bar controls: enter Days, Hours, and Minutes, watch the countdown, and hold the end control to finish early. Click the eye or countdown to add time. Closing the lid is optional, and incomplete recovery needs attention." width="880">
 </p>
 
+## Why I made Insomniacs
+
+I wanted to use [Insomnia](https://github.com/krishhgg/Insomnia) on my
+Intel MacBook, but the upstream release wouldn't run on my setup. I ported it
+to macOS 15, released an Intel build, and then made a Universal build for
+Intel and Apple Silicon.
+
+On my setup, Claude was the only coding app I could count on to keep working
+when I closed the lid. For this release, I fixed a macOS 15 recovery bug that
+could keep an awake session from being managed correctly. I also made sure
+OpenCode gets the same default keep-running protection as Claude and Codex.
+The three dots in the new eye are for **Claude, Codex, and OpenCode**.
+
 ## Install
 
 This port by [MehrzadArianMehr](https://github.com/MehrzadArianMehr) is based on
@@ -50,18 +63,20 @@ is also available.
 
 1. Download the Universal ZIP and `SHA256SUMS` from [Releases](https://github.com/MehrzadArianMehr/Insomnia/releases).
 2. With both files in the same folder, run `shasum -a 256 -c SHA256SUMS` there.
-3. Unzip the download and open **Install Insomnia.command**. Confirm the
+3. Unzip the download and open **Install Insomniacs.command**. Confirm the
    prompt and enter your Mac administrator password in Terminal.
 
 The launcher and app are not notarized. macOS may block them the first time.
 After verifying the download, you can review that specific block in **System
 Settings → Privacy & Security → Open Anyway**. Alternatively, start the
-installer from Terminal with `bash "/path/to/Install Insomnia.command"`.
+installer from Terminal with `bash "/path/to/Install Insomniacs.command"`.
 
 Tested on an Intel MacBook Pro running macOS 15.8.2: app launch,
 recovery-agent launch, and starting and ending an awake session with the lid
 open. Closed-lid behavior has not been validated; automatic display brightness
-changes are unavailable on macOS 15.
+changes are unavailable on macOS 15. Background coding and tool processes
+can run with the screen locked, but actions that need to see or click the
+desktop can still be blocked by the lock screen.
 
 ### Build from source
 

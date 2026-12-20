@@ -2,7 +2,7 @@ import CoreGraphics
 
 /// The menu bar mark as pure geometry: the app icon's almond lens
 /// (`EyeLensGeometry.eyeOutline`) with a lid that shades it, five lashes on
-/// that lid, and a pupil behind it. Same 24-unit grid and conventions as
+/// that lid, and three dots behind it. Same 24-unit grid and conventions as
 /// `EyeLensGeometry`; CoreGraphics only.
 ///
 /// The lid's `progress` runs from 0 (closed: the whole lens shaded, lashes
@@ -33,11 +33,10 @@ enum EyeMarkGeometry {
     static let lashGap: CGFloat = 2.25
     static let lashLength: CGFloat = 2.75
 
-    // Pupil: a disc with a highlight bitten out of its upper right.
-    static let pupilCenter = CGPoint(x: 12, y: 12)
-    static let pupilRadius: CGFloat = 4
-    static let highlightCenter = CGPoint(x: 14, y: 10)
-    static let highlightRadius: CGFloat = 1.4
+    // Three dots stand for the three coding apps, on the same blink anchor.
+    static let pupilCenter = CGPoint(x: designSize / 2, y: axisY)
+    static let pupilRadius: CGFloat = 1.55
+    static let pupilSpacing: CGFloat = 4.5
 
     /// The closed almond outline, meant to be stroked: the icon's lens.
     static func lens(in rect: CGRect) -> CGPath {
@@ -94,29 +93,19 @@ enum EyeMarkGeometry {
         }
     }()
 
-    /// The pupil as one closed subpath, meant to be filled: the disc's rim
-    /// runs the long way round from one intersection with the highlight to
-    /// the other, and the highlight's arc comes back through the disc. A
-    /// single subpath keeps it independent of the fill rule.
+    /// Three evenly spaced filled dots, sharing the horizontal eye axis.
     static func pupil(in rect: CGRect) -> CGPath {
-        let t = EyeLensGeometry.gridTransform(in: rect)
-        let c = pupilCenter, h = highlightCenter
-        let R = pupilRadius, r = highlightRadius
-        let d = hypot(h.x - c.x, h.y - c.y)
-        // Where the two circles meet, measured from the pupil's centre along the line to the highlight.
-        let along = (d * d + R * R - r * r) / (2 * d)
-        let half = (R * R - along * along).squareRoot()
-        let towards = atan2(h.y - c.y, h.x - c.x)
-        let rimSpread = acos(along / R)
-        let biteSpread = atan2(half, along - d)
-
+        let transform = EyeLensGeometry.gridTransform(in: rect)
         let path = CGMutablePath()
-        path.move(to: CGPoint(x: c.x + R * cos(towards + rimSpread), y: c.y + R * sin(towards + rimSpread)), transform: t)
-        // Increasing angle: around the rim away from the highlight.
-        path.addArc(center: c, radius: R, startAngle: towards + rimSpread, endAngle: towards - rimSpread, clockwise: false, transform: t)
-        // Decreasing angle: along the highlight's inner arc back to the start.
-        path.addArc(center: h, radius: r, startAngle: towards - biteSpread, endAngle: towards + biteSpread, clockwise: true, transform: t)
-        path.closeSubpath()
+        for offset in [-pupilSpacing, 0, pupilSpacing] {
+            let dot = CGRect(
+                x: pupilCenter.x + offset - pupilRadius,
+                y: pupilCenter.y - pupilRadius,
+                width: 2 * pupilRadius,
+                height: 2 * pupilRadius
+            )
+            path.addEllipse(in: dot, transform: transform)
+        }
         return path
     }
 
