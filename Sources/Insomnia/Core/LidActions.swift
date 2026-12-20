@@ -117,6 +117,13 @@ final class LidActions {
                 muteSavingCurrent(manager)
             }
 
+            // A renderer can depend on helpers or a VM which is not a Dock app.
+            // Do not suspend any part of its process tree during protection.
+            if manager.renderingProtected {
+                manager.pauseCountdown()
+                return
+            }
+
             let groups = freezer.plan(config: config)
             for group in groups {
                 guard stillCurrent() else { return }

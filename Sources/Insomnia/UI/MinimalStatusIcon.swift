@@ -113,7 +113,7 @@ struct MinimalStatusIcon: View {
         }
         .help("\(status). \(instructions)")
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Insomniacs")
+        .accessibilityLabel("Ongoing")
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(status)
         .accessibilityHint(instructions)

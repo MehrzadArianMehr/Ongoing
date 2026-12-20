@@ -69,7 +69,7 @@ enum StatusMenu {
 
     static let endSessionTitle = "End session"
     static let settingsTitle = "Settings\u{2026}"
-    static let quitTitle = "Quit Insomniacs"
+    static let quitTitle = "Quit Ongoing"
     static let warningSymbol = "exclamationmark.triangle.fill"
 
     /// The time-left line, from the session's minute-granularity text

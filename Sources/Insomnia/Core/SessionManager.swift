@@ -3,6 +3,7 @@ import Observation
 
 enum EndReason: String, Sendable {
     case timer
+    case renderFinished
     case user
     case quit
     case batteryFloor
@@ -24,7 +25,7 @@ enum EndReason: String, Sendable {
     /// macOS to sleep (`SessionManager.sleepClosedLidIfOwed`).
     var sleepsAClosedLid: Bool {
         switch self {
-        case .timer, .thermalCritical, .batteryFloor, .batteryUnreadable: true
+        case .timer, .renderFinished, .thermalCritical, .batteryFloor, .batteryUnreadable: true
         case .user, .quit, .backstop, .recoveryUnavailable, .startFailed: false
         }
     }
@@ -103,6 +104,8 @@ enum TransactionRefusal: Error, Sendable {
 @Observable
 final class SessionManager {
     private(set) var session: Session?
+    var renderWorkloads: [String] = []
+    var renderingProtected: Bool { session?.renderProtection == true || !renderWorkloads.isEmpty }
     private(set) var state: RuntimeState
     /// Settings writes every change through here. A change to an input of
     /// the floor rules calls `floorInputsChanged`, so it applies now rather
@@ -1397,7 +1400,7 @@ final class SessionManager {
     /// `start`, returning whether this call started the session: false when
     /// it was ignored, refused, abandoned or failed (`SessionCommand`
     /// reports it).
-    func tryStart(duration: TimeInterval) async -> Bool {
+    func tryStart(duration: TimeInterval, renderProtection: Bool = false) async -> Bool {
         guard !quitRequested else {
             Log.info("start ignored: quit requested")
             return false
@@ -1407,7 +1410,9 @@ final class SessionManager {
             return false
         }
         let ticket = endTicket
-        let started = await exclusive("start") { await self.performStart(duration: duration, ticket: ticket) }
+        let started = await exclusive("start") {
+            await self.performStart(duration: duration, ticket: ticket, renderProtection: renderProtection)
+        }
         // A start that goes through before a refused launch reconcile runs
         // again drops that reconcile, and takes over its check.
         await settleEarlierCommand()
@@ -1415,7 +1420,7 @@ final class SessionManager {
         return false
     }
 
-    private func performStart(duration: TimeInterval, ticket: Int) async -> Bool {
+    private func performStart(duration: TimeInterval, ticket: Int, renderProtection: Bool) async -> Bool {
         guard session == nil else {
             Log.info("start ignored: session already active")
             return false
@@ -1433,7 +1438,8 @@ final class SessionManager {
         // The person wants the Mac awake now.
         dropClosedLidSleep()
         let now = clock()
-        let new = SessionMath.newSession(now: now, duration: duration, maxDuration: config.maxDuration)
+        var new = SessionMath.newSession(now: now, duration: duration, maxDuration: config.maxDuration)
+        if renderProtection { new.renderProtection = true }
         // What was on disk before this attempt, read under the lock. A
         // rollback puts exactly this back: an entry an earlier failed restore
         // left behind is evidence, not something this start may clear.
@@ -3885,6 +3891,7 @@ final class SessionManager {
     private func endBody(_ reason: EndReason, outputsWaiting: Bool) -> String {
         switch reason {
         case .timer: "Time is up. Sleep is back to normal."
+        case .renderFinished: "Ongoing stopped watching the render workload. Sleep is back to normal."
         case .user: "Ended by you. Sleep is back to normal."
         case .quit: "Insomnia quit. Sleep is back to normal."
         case .batteryFloor: "Battery fell below \(config.endFloor)%. Sleep is back to normal."

@@ -137,7 +137,8 @@ struct FloorRuleDriver {
 
     func run(battery: BatteryStatus, isCharging: Bool, thermal: ProcessInfo.ThermalState, lidClosed: Bool) async {
         guard let manager, manager.isActive, !Task.isCancelled else { return }
-        let config = manager.config
+        var config = manager.config
+        if manager.renderingProtected { config.lowPowerOnLidClose = false }
         let percent = battery.percent
         let hot = heatLog.read(thermal)
         let actions = FloorRules.evaluate(

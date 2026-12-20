@@ -57,6 +57,7 @@ struct Config: Codable, Equatable, Sendable {
     /// opens the Mac during such a session finds it unlocked, unless a lid
     /// close locked it.
     var keepScreenAwake: Bool = false
+    var automaticRenderProtection: Bool = true
 
     // Lid-close actions
     /// Bundle ids to SIGSTOP while the lid is closed.
@@ -232,6 +233,7 @@ struct Config: Codable, Equatable, Sendable {
         countdownStyle = (try? c.decodeIfPresent(CountdownStyle.self, forKey: .countdownStyle)) ?? d.countdownStyle
         maxDuration = try c.decodeIfPresent(TimeInterval.self, forKey: .maxDuration) ?? d.maxDuration
         keepScreenAwake = try c.decodeIfPresent(Bool.self, forKey: .keepScreenAwake) ?? d.keepScreenAwake
+        automaticRenderProtection = try c.decodeIfPresent(Bool.self, forKey: .automaticRenderProtection) ?? d.automaticRenderProtection
         freezeList = try c.decodeIfPresent([String].self, forKey: .freezeList) ?? d.freezeList
         freezeAllApps = try c.decodeIfPresent(Bool.self, forKey: .freezeAllApps) ?? d.freezeAllApps
         dockerRule = try c.decodeIfPresent(Bool.self, forKey: .dockerRule) ?? d.dockerRule

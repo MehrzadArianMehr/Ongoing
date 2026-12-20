@@ -68,6 +68,12 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section("Render protection") {
+                Toggle("Automatically keep the Mac awake for creative apps", isOn: manager.binding(\.automaticRenderProtection))
+                Text(manager.renderWorkloads.isEmpty ? "No supported apps or render processes detected." :
+                     manager.renderWorkloads.joined(separator: ", "))
+                    .foregroundStyle(.secondary)
+            }
             lidSection
             agentSection
             powerSection
@@ -379,7 +385,7 @@ struct SettingsView: View {
     /// Downloads for this fork are published separately from upstream.
     private var releaseCheck: some View {
         VStack(alignment: .leading) {
-            Link("Open Insomniacs releases", destination: URL(string: "https://github.com/MehrzadArianMehr/Insomnia/releases")!)
+            Link("Open Ongoing releases", destination: URL(string: "https://github.com/MehrzadArianMehr/Ongoing/releases")!)
             Text("To upgrade, download a new release and run its installer.")
                 .font(.caption)
                 .foregroundStyle(.secondary)

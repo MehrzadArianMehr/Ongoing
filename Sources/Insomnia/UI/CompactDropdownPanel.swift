@@ -48,7 +48,7 @@ final class CompactDropdownController: NSObject, NSWindowDelegate {
         )
         super.init()
         window.delegate = self
-        window.title = "Insomniacs"
+        window.title = "Ongoing"
         window.isReleasedWhenClosed = false
         window.isFloatingPanel = true
         window.hidesOnDeactivate = false

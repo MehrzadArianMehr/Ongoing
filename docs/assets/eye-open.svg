@@ -1,18 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="100 100 824 824" role="img" aria-labelledby="eo-title eo-desc">
-  <title id="eo-title">Insomniacs</title>
-  <desc id="eo-desc">A deep blue eye with three dots and five lashes on a white-to-silver rounded tile.</desc>
-  <!-- scripts/generate-app-icon.sh writes this file from AppIconArtwork, and PackagingTests fails if the two differ, so edit the Swift drawing and rerun the script. The layout matches the app icon: an 824-unit tile inset 100 units in a 1024 canvas, corners at 22.37% of the tile, the 24-unit mark grid at 76% of the tile side. -->
-  <defs>
-    <linearGradient id="eo-silver" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#CED6E2"/>
-    </linearGradient>
-  </defs>
-  <rect x="100" y="100" width="824" height="824" rx="184.3288" fill="url(#eo-silver)"/>
-  <!-- Lens, three dots, and lashes on the common eye grid. -->
-  <g transform="translate(198.88 264.1133) scale(26.0933)">
-    <path d="M1.5 12 C7 4.5 17 4.5 22.5 12 C17 19.5 7 19.5 1.5 12 Z" fill="none" stroke="#0000AA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M9.05 12 C9.05 12.856 8.356 13.55 7.5 13.55 C6.644 13.55 5.95 12.856 5.95 12 C5.95 11.144 6.644 10.45 7.5 10.45 C8.356 10.45 9.05 11.144 9.05 12 Z M13.55 12 C13.55 12.856 12.856 13.55 12 13.55 C11.144 13.55 10.45 12.856 10.45 12 C10.45 11.144 11.144 10.45 12 10.45 C12.856 10.45 13.55 11.144 13.55 12 Z M18.05 12 C18.05 12.856 17.356 13.55 16.5 13.55 C15.644 13.55 14.95 12.856 14.95 12 C14.95 11.144 15.644 10.45 16.5 10.45 C17.356 10.45 18.05 11.144 18.05 12 Z" fill="#0000AA"/>
-    <path d="M4.5499 6.1977 L3.1442 3.8341 M8.2636 4.6218 L7.5468 1.9668 M12 4.125 L12 1.375 M15.7364 4.6218 L16.4532 1.9668 M19.4501 6.1977 L20.8558 3.8341" fill="none" stroke="#0000AA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="100 100 824 824" role="img" aria-labelledby="title">
+  <title id="title">Ongoing — a pink computer mouse on white</title>
+  <rect x="100" y="100" width="824" height="824" rx="184.3288" fill="#FFFFFF"/>
+  <rect x="304" y="213" width="416" height="598" rx="208" fill="#F77CAA"/>
+  <path d="M304 453H720" stroke="#BD3469" stroke-width="30"/>
+  <rect x="485" y="280" width="54" height="96" rx="27" fill="#BD3469"/>
 </svg>
