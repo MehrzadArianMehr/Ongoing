@@ -11,17 +11,17 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Insomniacs</string>
+	<string>Ongoing</string>
 	<key>CFBundleDisplayName</key>
-	<string>Insomniacs</string>
+	<string>Ongoing</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.3.0</string>
+	<string>1.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
 	<key>LSUIElement</key>
@@ -29,9 +29,9 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSLocationUsageDescription</key>
-	<string>Insomniacs needs your location permission so macOS lets it see Wi-Fi network names and rejoin your hotspot.</string>
+	<string>Ongoing needs your location permission so macOS lets it see Wi-Fi network names and rejoin your hotspot.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Insomniacs needs your location permission so macOS lets it see Wi-Fi network names and rejoin your hotspot.</string>
+	<string>Ongoing needs your location permission so macOS lets it see Wi-Fi network names and rejoin your hotspot.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>InsomniaResumeFrozenVersion</key>

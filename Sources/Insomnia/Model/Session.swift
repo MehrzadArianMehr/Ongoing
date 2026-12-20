@@ -7,6 +7,8 @@ struct Session: Codable, Equatable, Sendable {
     var endsAt: Date
     /// Every extension applied, in order, in seconds.
     var extensions: [TimeInterval]
+    /// Absent on older sessions and on sessions started by the user.
+    var renderProtection: Bool?
 
     init(startedAt: Date, endsAt: Date, extensions: [TimeInterval] = []) {
         self.startedAt = startedAt

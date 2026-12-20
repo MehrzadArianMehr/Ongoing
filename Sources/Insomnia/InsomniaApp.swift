@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var displaySleep: DisplaySleepObserver?
     private var timeChange: TimeChangeObserver?
     private let sessionCommands = SessionCommandWatcher()
+    private var renderMonitor: Task<Void, Never>?
     private var terminating = false
 
     func openSettings() {
@@ -108,6 +109,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // has adopted or cleared what it found, so no request is
             // answered against a session that is about to resume.
             sessionCommands.start(paths: manager.paths)
+            renderMonitor = Task { [manager] in
+                await RenderSessionMonitor(manager: manager).run()
+            }
         }
     }
 
@@ -131,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task {
             let outcome = await manager.end(reason: .quit)
             if manager.letsQuitGo(after: outcome) {
+                renderMonitor?.cancel()
                 sender.reply(toApplicationShouldTerminate: true)
             } else {
                 let why = outcome.letsQuitGo

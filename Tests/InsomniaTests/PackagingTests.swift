@@ -689,13 +689,13 @@ final class PackagingTests: XCTestCase {
         XCTAssertFalse(recorded.contains { $0.contains("-print-target-info") }, "\(recorded)")
     }
 
-    /// The checked-in files are what `AppIconArtwork` draws now, so a
+    /// The checked-in files are what `MouseIconArtwork` draws now, so a
     /// geometry change without `scripts/generate-app-icon.sh` fails here.
-    func testMasterPngIsTheOpenEyeArtworkRenderedAt1024() throws {
+    func testMasterPngIsTheMouseArtworkRenderedAt1024() throws {
         let url = resources.appendingPathComponent("AppIcon-1024.png")
         let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
         let committed = IconPixels(try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil)))
-        let drawn = IconPixels(try XCTUnwrap(AppIconArtwork.render(pixels: 1024)))
+        let drawn = IconPixels(try XCTUnwrap(MouseIconArtwork.render(pixels: 1024)))
         XCTAssertEqual(committed.width, drawn.width)
         XCTAssertEqual(committed.height, drawn.height)
         let differences = committed.differences(from: drawn, tolerance: 32)
@@ -718,7 +718,7 @@ final class PackagingTests: XCTestCase {
             let member = "\(pixels)px at \(dpi) dpi"
             members.append(member)
             XCTAssertEqual(image.height, pixels, "the \(member) member is not square")
-            let drawn = IconPixels(try XCTUnwrap(AppIconArtwork.render(pixels: pixels)))
+            let drawn = IconPixels(try XCTUnwrap(MouseIconArtwork.render(pixels: pixels)))
             let differences = IconPixels(image).differences(from: drawn, tolerance: 32)
             XCTAssertLessThan(differences, max(pixels * pixels / 1000, 3), "the \(member) member differs from the artwork at \(differences) pixels; run scripts/generate-app-icon.sh")
         }
@@ -729,31 +729,8 @@ final class PackagingTests: XCTestCase {
     func testReadmeSvgIsTheArtworkWrittenOut() throws {
         let url = Self.repoRoot.appendingPathComponent("docs/assets/eye-open.svg")
         let committed = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertEqual(committed, AppIconArtwork.svg(), "docs/assets/eye-open.svg differs from the artwork; run scripts/generate-app-icon.sh")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: Self.repoRoot.appendingPathComponent("docs/assets/eye-moon.svg").path), "the old eye-and-moon SVG is gone")
-
-        // What the README embeds: the tile, then the lens, pupil and lashes on the 24-unit grid, named for what they are.
-        let grid = CGRect(x: 0, y: 0, width: EyeLensGeometry.designSize, height: EyeLensGeometry.designSize)
-        XCTAssertTrue(committed.contains("<title id=\"eo-title\">Insomniacs</title>"))
-        XCTAssertTrue(committed.contains("<desc id=\"eo-desc\">A deep blue eye with three dots and five lashes"))
-        XCTAssertFalse(committed.lowercased().contains("crescent"))
-        XCTAssertTrue(committed.contains("<rect x=\"100\" y=\"100\" width=\"824\" height=\"824\" rx=\"184.3288\" fill=\"url(#eo-silver)\"/>"))
-        XCTAssertTrue(committed.contains("d=\"\(AppIconArtwork.pathData(EyeMarkGeometry.lens(in: grid)))\" fill=\"none\" stroke=\"#0000AA\" stroke-width=\"1.5\""))
-        XCTAssertTrue(committed.contains("d=\"\(AppIconArtwork.pathData(EyeMarkGeometry.pupil(in: grid)))\" fill=\"#0000AA\""))
-        XCTAssertTrue(committed.contains("d=\"\(AppIconArtwork.pathData(EyeMarkGeometry.lashes(in: grid, side: .above)))\" fill=\"none\" stroke=\"#0000AA\""))
-        XCTAssertFalse(committed.contains(AppIconArtwork.pathData(EyeMarkGeometry.lashes(in: grid, side: .below))), "no lower lashes: the eye is open")
-        // The grid is placed where the icon places it.
-        let mark = AppIconArtwork.mark
-        let scale = AppIconArtwork.number(mark.width / EyeLensGeometry.designSize)
-        XCTAssertTrue(committed.contains("transform=\"translate(\(AppIconArtwork.number(mark.minX)) \(AppIconArtwork.number(mark.minY))) scale(\(scale))\""))
-        // Path data is moves, lines, cubics and closes with no empty segments.
-        let pupil = AppIconArtwork.pathData(EyeMarkGeometry.pupil(in: grid))
-        XCTAssertTrue(pupil.hasPrefix("M"))
-        XCTAssertTrue(pupil.hasSuffix("Z"))
-        XCTAssertFalse(pupil.contains("L"), "an arc's lead-in line to its own start is dropped")
-        XCTAssertEqual(AppIconArtwork.number(184.32880), "184.3288")
-        XCTAssertEqual(AppIconArtwork.number(12), "12")
-        XCTAssertEqual(AppIconArtwork.number(-0.00001), "0")
+        XCTAssertEqual(committed, MouseIconArtwork.svg(), "run scripts/generate-app-icon.sh to refresh the README artwork")
+        XCTAssertTrue(committed.contains("a pink computer mouse on white"))
     }
 
     // MARK: - Regeneration
