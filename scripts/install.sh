@@ -422,10 +422,15 @@ if [[ -n "$PREBUILT" ]]; then
       echo "$PREBUILT does not contain the expected Intel (x86_64) executable. Nothing was changed." >&2
       exit 1
     fi
-    if [[ "$EDITION" == --universal-release ]] &&
-      [[ "$format" != *"Mach-O 64-bit executable x86_64"* || "$format" != *"Mach-O 64-bit executable arm64"* ]]; then
-      echo "$PREBUILT does not contain both Intel (x86_64) and Apple Silicon (arm64) executables. Nothing was changed." >&2
-      exit 1
+    if [[ "$EDITION" == --universal-release ]]; then
+      # file(1) can abbreviate the architecture list in its first line.
+      # Require Mach-O and let codesign check for each slice explicitly.
+      if [[ "$format" != "Mach-O universal binary"* ]] ||
+        ! "$CODESIGN" --verify --strict --architecture x86_64 "$CHECKED_APP" ||
+        ! "$CODESIGN" --verify --strict --architecture arm64 "$CHECKED_APP"; then
+        echo "$PREBUILT does not contain both Intel (x86_64) and Apple Silicon (arm64) executables. Nothing was changed." >&2
+        exit 1
+      fi
     fi
   fi
   PREBUILT_ID="$("$PLUTIL" -extract CFBundleIdentifier raw -o - "$INFO_PLIST" 2>/dev/null || true)"
