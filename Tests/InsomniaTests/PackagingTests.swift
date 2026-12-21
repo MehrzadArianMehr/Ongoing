@@ -689,13 +689,13 @@ final class PackagingTests: XCTestCase {
         XCTAssertFalse(recorded.contains { $0.contains("-print-target-info") }, "\(recorded)")
     }
 
-    /// The checked-in files are what `MouseIconArtwork` draws now, so a
+    /// The checked-in files are what `HandIconArtwork` draws now, so a
     /// geometry change without `scripts/generate-app-icon.sh` fails here.
-    func testMasterPngIsTheMouseArtworkRenderedAt1024() throws {
+    func testMasterPngIsTheHandArtworkRenderedAt1024() throws {
         let url = resources.appendingPathComponent("AppIcon-1024.png")
         let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
         let committed = IconPixels(try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil)))
-        let drawn = IconPixels(try XCTUnwrap(MouseIconArtwork.render(pixels: 1024)))
+        let drawn = IconPixels(try XCTUnwrap(HandIconArtwork.render(pixels: 1024)))
         XCTAssertEqual(committed.width, drawn.width)
         XCTAssertEqual(committed.height, drawn.height)
         let differences = committed.differences(from: drawn, tolerance: 32)
@@ -718,7 +718,7 @@ final class PackagingTests: XCTestCase {
             let member = "\(pixels)px at \(dpi) dpi"
             members.append(member)
             XCTAssertEqual(image.height, pixels, "the \(member) member is not square")
-            let drawn = IconPixels(try XCTUnwrap(MouseIconArtwork.render(pixels: pixels)))
+            let drawn = IconPixels(try XCTUnwrap(HandIconArtwork.render(pixels: pixels)))
             let differences = IconPixels(image).differences(from: drawn, tolerance: 32)
             XCTAssertLessThan(differences, max(pixels * pixels / 1000, 3), "the \(member) member differs from the artwork at \(differences) pixels; run scripts/generate-app-icon.sh")
         }
@@ -729,8 +729,8 @@ final class PackagingTests: XCTestCase {
     func testReadmeSvgIsTheArtworkWrittenOut() throws {
         let url = Self.repoRoot.appendingPathComponent("docs/assets/eye-open.svg")
         let committed = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertEqual(committed, MouseIconArtwork.svg(), "run scripts/generate-app-icon.sh to refresh the README artwork")
-        XCTAssertTrue(committed.contains("a pink computer mouse on white"))
+        XCTAssertEqual(committed, HandIconArtwork.svg(), "run scripts/generate-app-icon.sh to refresh the README artwork")
+        XCTAssertTrue(committed.contains("a glass pointer hand on pink"))
     }
 
     // MARK: - Regeneration

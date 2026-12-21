@@ -58,17 +58,17 @@ struct GenerateAppIcon {
             throw Failure(description: usage)
         }
 
-        try write(render(pixels: Int(MouseIconArtwork.canvas)), to: URL(fileURLWithPath: png))
+        try write(render(pixels: Int(HandIconArtwork.canvas)), to: URL(fileURLWithPath: png))
         let dir = URL(fileURLWithPath: iconsetDir, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         for member in iconset {
             try write(render(pixels: member.pixels), to: dir.appendingPathComponent("\(member.name).png"))
         }
-        try MouseIconArtwork.svg().write(to: URL(fileURLWithPath: svg), atomically: true, encoding: .utf8)
+        try HandIconArtwork.svg().write(to: URL(fileURLWithPath: svg), atomically: true, encoding: .utf8)
     }
 
     static func render(pixels: Int) throws -> CGImage {
-        guard let image = MouseIconArtwork.render(pixels: pixels) else {
+        guard let image = HandIconArtwork.render(pixels: pixels) else {
             throw Failure(description: "could not rasterise the \(pixels)px icon")
         }
         return image

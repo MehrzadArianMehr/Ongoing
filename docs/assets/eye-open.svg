@@ -1,7 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="100 100 824 824" role="img" aria-labelledby="title">
-  <title id="title">Ongoing — a pink computer mouse on white</title>
-  <rect x="100" y="100" width="824" height="824" rx="184.3288" fill="#FFFFFF"/>
-  <rect x="304" y="213" width="416" height="598" rx="208" fill="#F77CAA"/>
-  <path d="M304 453H720" stroke="#BD3469" stroke-width="30"/>
-  <rect x="485" y="280" width="54" height="96" rx="27" fill="#BD3469"/>
+  <title id="title">Ongoing — a glass pointer hand on pink</title>
+  <defs>
+    <linearGradient id="pink" gradientUnits="userSpaceOnUse" x1="193" y1="132" x2="837" y2="936">
+      <stop stop-color="#FFE0EF"/><stop offset=".58" stop-color="#F694C5"/><stop offset="1" stop-color="#E464AE"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="403" y1="235" x2="622" y2="823">
+      <stop stop-color="#FFFFFF" stop-opacity=".96"/><stop offset=".27" stop-color="#FFF5FD" stop-opacity=".65"/>
+      <stop offset=".43" stop-color="#FFFFFF" stop-opacity=".84"/><stop offset=".78" stop-color="#EBA9E3" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#FFF4FA" stop-opacity=".96"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="403" y1="235" x2="622" y2="823">
+      <stop stop-color="white"/><stop offset=".59" stop-color="white" stop-opacity=".3"/><stop offset="1" stop-color="white" stop-opacity=".84"/>
+    </linearGradient>
+    <path id="hand" d="M439.6 791 C452.6 754.6 431.8 733.8 395.4 700 C379.8 687 361.6 684.4 348.6 666.2 C320 624.6 299.2 583 262.8 544 C221.2 499.8 262.8 440 312.2 458.2 C343.4 468.6 372 497.2 400.6 541.4 C382.4 466 359 382.8 351.2 315.2 C343.4 271 356.4 237.2 390.2 237.2 C450 232 463 367.2 478.6 463.4 C478.6 416.6 478.6 382.8 520.2 377.6 C572.2 367.2 582.6 411.4 582.6 458.2 C585.2 416.6 598.2 380.2 639.8 380.2 C684 377.6 691.8 419.2 694.4 460.8 C704.8 429.6 728.2 414 751.6 421.8 C772.4 429.6 777.6 447.8 777.6 479 C777.6 533.6 777.6 590.8 759.4 632.4 C741.2 679.2 678.8 702.6 697 791 C658 801.4 634.6 783.2 621.6 754.6 C613.8 739 603.4 736.4 593 754.6 C580 775.4 572.2 791 543.6 791 L439.6 791 Z"/>
+    <clipPath id="inside"><use href="#hand"/></clipPath>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="155%"><feGaussianBlur stdDeviation="17"/></filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="184.3288" fill="url(#pink)"/>
+  <use href="#hand" transform="translate(4 17)" fill="#9E3A76" opacity=".52" filter="url(#shadow)"/>
+  <use href="#hand" fill="url(#glass)" stroke="#873767" stroke-opacity=".48" stroke-width="10" stroke-linejoin="round"/>
+  <use href="#hand" fill="none" stroke="url(#rim)" stroke-width="26" clip-path="url(#inside)"/>
+  <path d="M509.8 562.2 L509.8 684.4 M580 562.2 L580 684.4 M655.4 562.2 L655.4 684.4" transform="translate(0 5)" fill="none" stroke="white" stroke-opacity=".69" stroke-width="18" stroke-linecap="round"/>
+  <path d="M509.8 562.2 L509.8 684.4 M580 562.2 L580 684.4 M655.4 562.2 L655.4 684.4" fill="none" stroke="#98366F" stroke-opacity=".52" stroke-width="15" stroke-linecap="round"/>
 </svg>
