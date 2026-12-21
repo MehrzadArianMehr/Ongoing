@@ -1,6 +1,6 @@
 # Ongoing
 
-<img src="docs/assets/eye-open.svg" alt="Ongoing: a pink computer mouse on a white tile" width="112">
+<img src="docs/assets/eye-open.svg" alt="Ongoing: a translucent glass pointer hand on a pink tile" width="112">
 
 Ongoing keeps the Mac awake for creative work. It watches for supported apps and render workers and starts an awake session before you close the lid. You don't have to set a countdown first.
 
