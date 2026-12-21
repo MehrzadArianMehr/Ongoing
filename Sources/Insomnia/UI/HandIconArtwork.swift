@@ -6,14 +6,13 @@ enum HandIconArtwork {
     static let canvas = AppIconArtwork.canvas
     private static let tile = AppIconArtwork.tile
     private static let tileRadius = tile.width * AppIconArtwork.cornerShare
-    private static let tilePath = CGPath(roundedRect: tile, cornerWidth: tileRadius, cornerHeight: tileRadius, transform: nil)
     private static let background = ["FFE0EF", "F694C5", "E464AE"]
     private static let glass = ["FFFFFF", "FFF5FD", "FFFFFF", "EBA9E3", "FFF4FA"]
     private static let glassLocations: [CGFloat] = [0, 0.27, 0.43, 0.78, 1]
     private static let glassOpacity: [CGFloat] = [0.96, 0.65, 0.84, 0.48, 0.96]
     private static let handTransform = CGAffineTransform(a: 2.6, b: 0, c: 0, d: 2.6, tx: -57, ty: -67)
 
-    private static let hand: CGPath = {
+    private static func handPath() -> CGPath {
         let path = CGMutablePath()
         path.move(to: CGPoint(x: 191, y: 330))
         func curve(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat, _ x: CGFloat, _ y: CGFloat) {
@@ -42,16 +41,16 @@ enum HandIconArtwork {
         path.closeSubpath()
         var transform = handTransform
         return path.copy(using: &transform)!
-    }()
+    }
 
-    private static let grooves: CGPath = {
+    private static func groovePath() -> CGPath {
         let path = CGMutablePath()
         for x in [218.0, 245, 274] {
             path.move(to: CGPoint(x: x, y: 242), transform: handTransform)
             path.addLine(to: CGPoint(x: x, y: 289), transform: handTransform)
         }
         return path
-    }()
+    }
 
     private static let tileStart = CGPoint(x: 193, y: 132)
     private static let tileEnd = CGPoint(x: 837, y: 936)
@@ -80,6 +79,9 @@ enum HandIconArtwork {
         let scale = CGFloat(pixels) / canvas
         ctx.translateBy(x: 0, y: CGFloat(pixels))
         ctx.scaleBy(x: scale, y: -scale)
+        let tilePath = CGPath(roundedRect: tile, cornerWidth: tileRadius, cornerHeight: tileRadius, transform: nil)
+        let hand = handPath()
+        let grooves = groovePath()
         shade(tilePath, in: ctx, colors: background.map { color($0) }, locations: [0, 0.58, 1], from: tileStart, to: tileEnd)
 
         ctx.saveGState()
@@ -124,8 +126,8 @@ enum HandIconArtwork {
     }
 
     static func svg() -> String {
-        let path = AppIconArtwork.pathData(hand)
-        let lines = AppIconArtwork.pathData(grooves)
+        let path = AppIconArtwork.pathData(handPath())
+        let lines = AppIconArtwork.pathData(groovePath())
         let radius = AppIconArtwork.number(tileRadius)
         return """
         <svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="100 100 824 824" role="img" aria-labelledby="title">
