@@ -71,7 +71,7 @@ final class PackagingTests: XCTestCase {
         }
     }
 
-    func testMasterPngIsA1024TileWithTransparentMarginDarkTileAndLightMark() throws {
+    func testMasterPngIsA1024TileOnTheIconGrid() throws {
         let url = resources.appendingPathComponent("AppIcon-1024.png")
         let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
@@ -79,26 +79,23 @@ final class PackagingTests: XCTestCase {
         XCTAssertEqual(image.height, 1024)
 
         let px = Pixels(image)
-        // Corners are outside the rounded tile: fully transparent.
+        // Corners are outside the rounded tile and its shadow.
         for (x, y) in [(2, 2), (1021, 2), (2, 1021), (1021, 1021)] {
             XCTAssertEqual(px.alpha(x, y), 0, "corner (\(x), \(y)) must be transparent")
         }
-        // Along the horizontal centre line: the charcoal tile edge is dark
-        // and opaque, and somewhere inside it the mark is light.
+        // The tile covers 100 to 924 along both centre lines. A shadow may
+        // fill part of the margin, but never to the edge.
         let mid = 512
-        var dark = 0
-        var light = 0
-        for x in stride(from: 0, to: 1024, by: 2) {
-            guard px.alpha(x, mid) > 0.99 else { continue }
-            let l = px.luminance(x, mid)
-            if l < 0.3 { dark += 1 }
-            if l > 0.75 { light += 1 }
+        for offset in stride(from: 104, through: 920, by: 8) {
+            XCTAssertGreaterThan(px.alpha(offset, mid), 0.95, "the tile is opaque at x \(offset)")
+            XCTAssertGreaterThan(px.alpha(mid, offset), 0.95, "the tile is opaque at y \(offset)")
         }
-        XCTAssertGreaterThan(dark, 200, "charcoal tile should dominate the centre line")
-        XCTAssertGreaterThan(light, 4, "the eye should cross the centre line")
-        XCTAssertGreaterThan(px.alpha(160, mid), 0.99, "the tile should start well inside the canvas")
-        XCTAssertLessThan(px.luminance(160, mid), 0.3, "the tile edge is charcoal, not white")
-        XCTAssertEqual(px.alpha(20, mid), 0, "a margin is left around the tile")
+        for (x, y) in [(94, mid), (930, mid), (mid, 94), (mid, 930)] {
+            XCTAssertLessThan(px.alpha(x, y), 0.75, "the tile ends before (\(x), \(y))")
+        }
+        for (x, y) in [(4, mid), (1019, mid), (mid, 4), (mid, 1019)] {
+            XCTAssertEqual(px.alpha(x, y), 0, "a margin is left around the tile at (\(x), \(y))")
+        }
     }
 
     // MARK: - The recovery agent's command line (real codesign, scratch bundle)
@@ -689,24 +686,14 @@ final class PackagingTests: XCTestCase {
         XCTAssertFalse(recorded.contains { $0.contains("-print-target-info") }, "\(recorded)")
     }
 
-    /// The checked-in files are what `HandIconArtwork` draws now, so a
-    /// geometry change without `scripts/generate-app-icon.sh` fails here.
-    func testMasterPngIsTheHandArtworkRenderedAt1024() throws {
-        let url = resources.appendingPathComponent("AppIcon-1024.png")
-        let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
-        let committed = IconPixels(try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil)))
-        let drawn = IconPixels(try XCTUnwrap(HandIconArtwork.render(pixels: 1024)))
-        XCTAssertEqual(committed.width, drawn.width)
-        XCTAssertEqual(committed.height, drawn.height)
-        let differences = committed.differences(from: drawn, tolerance: 32)
-        XCTAssertLessThan(differences, 1024 * 1024 / 1000, "AppIcon-1024.png differs from the artwork at \(differences) pixels; run scripts/generate-app-icon.sh")
-    }
-
     /// Every member iconutil wrote, both densities at 32, 256 and 512
-    /// pixels included, is the artwork drawn at that member's pixel size.
+    /// pixels included, is the master PNG at that member's pixel size.
     /// ImageIO lists all ten members and tells the densities apart by DPI,
     /// 72 for a 1x member and 144 for a 2x one.
-    func testEveryIcnsMemberIsTheArtworkRenderedAtItsOwnSize() throws {
+    func testEveryIcnsMemberIsTheMasterAtItsOwnSize() throws {
+        let masterURL = resources.appendingPathComponent("AppIcon-1024.png")
+        let masterSource = try XCTUnwrap(CGImageSourceCreateWithURL(masterURL as CFURL, nil))
+        let master = try XCTUnwrap(CGImageSourceCreateImageAtIndex(masterSource, 0, nil))
         let url = resources.appendingPathComponent("AppIcon.icns")
         let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
         var members: [String] = []
@@ -718,38 +705,65 @@ final class PackagingTests: XCTestCase {
             let member = "\(pixels)px at \(dpi) dpi"
             members.append(member)
             XCTAssertEqual(image.height, pixels, "the \(member) member is not square")
-            let drawn = IconPixels(try XCTUnwrap(HandIconArtwork.render(pixels: pixels)))
-            let differences = IconPixels(image).differences(from: drawn, tolerance: 32)
-            XCTAssertLessThan(differences, max(pixels * pixels / 1000, 3), "the \(member) member differs from the artwork at \(differences) pixels; run scripts/generate-app-icon.sh")
+            let expected = IconPixels(try XCTUnwrap(Self.scaled(master, to: pixels)))
+            let differences = IconPixels(image).differences(from: expected, tolerance: 32)
+            XCTAssertLessThan(differences, max(pixels * pixels / 1000, 3), "the \(member) member differs from AppIcon-1024.png at \(differences) pixels; run scripts/generate-app-icon.sh")
         }
         let expected = [(16, 72), (32, 72), (32, 144), (64, 144), (128, 72), (256, 72), (256, 144), (512, 72), (512, 144), (1024, 144)]
         XCTAssertEqual(members.sorted(), expected.map { "\($0.0)px at \($0.1) dpi" }.sorted())
     }
 
-    func testReadmeSvgIsTheArtworkWrittenOut() throws {
-        let url = Self.repoRoot.appendingPathComponent("docs/assets/eye-open.svg")
-        let committed = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertEqual(committed, HandIconArtwork.svg(), "run scripts/generate-app-icon.sh to refresh the README artwork")
-        XCTAssertTrue(committed.contains("a glass pointer hand on pink"))
+    func testReadmeImageIsTheMasterAt512() throws {
+        let masterURL = resources.appendingPathComponent("AppIcon-1024.png")
+        let readmeURL = Self.repoRoot.appendingPathComponent("docs/assets/app-icon.png")
+        let images = try [masterURL, readmeURL].map { url in
+            let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil), "cannot read \(url.path)")
+            return try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        }
+        XCTAssertEqual(images[1].width, 512)
+        XCTAssertEqual(images[1].height, 512)
+        let expected = IconPixels(try XCTUnwrap(Self.scaled(images[0], to: 512)))
+        let differences = IconPixels(images[1]).differences(from: expected, tolerance: 32)
+        XCTAssertLessThan(differences, 512 * 512 / 1000, "docs/assets/app-icon.png differs from AppIcon-1024.png at \(differences) pixels; run scripts/generate-app-icon.sh")
+        let readme = try String(contentsOf: Self.repoRoot.appendingPathComponent("README.md"), encoding: .utf8)
+        XCTAssertTrue(readme.contains("docs/assets/app-icon.png"), "the README shows the app icon")
+    }
+
+    /// `image` halved until it reaches `pixels`, as the generator does.
+    private static func scaled(_ image: CGImage, to pixels: Int) -> CGImage? {
+        var image = image
+        while image.width != pixels {
+            let side = max(pixels, image.width / 2)
+            guard let ctx = CGContext(
+                data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return nil }
+            ctx.interpolationQuality = .high
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+            guard let next = ctx.makeImage() else { return nil }
+            image = next
+        }
+        return image
     }
 
     // MARK: - Regeneration
 
     /// A patched copy of scripts/generate-app-icon.sh in a temporary tree,
-    /// with fake swiftc and iconutil, replaces the PNG, ICNS and SVG
+    /// with fake swiftc and iconutil, replaces the PNG, ICNS and README image
     /// together on success and leaves all three as they were when any step
     /// fails, without staged copies or backups left beside them.
     func testRegenerationReplacesAllThreeAssetsOrNone() throws {
         let fixture = try IconScriptFixture()
         defer { fixture.remove() }
 
-        // An unwritable docs/assets: the SVG cannot be staged, and the PNG
+        // An unwritable docs/assets: the README image cannot be staged, and the PNG
         // and ICNS, already staged in Resources, must not be swapped in.
         try fixture.setWritable(fixture.assets, false)
         let blocked = try fixture.run()
         try fixture.setWritable(fixture.assets, true)
         XCTAssertNotEqual(blocked.status, 0, "an unwritable docs/assets fails the run: \(blocked.stderr)")
-        XCTAssertEqual(try fixture.contents(), ["old png", "old icns", "old svg"])
+        XCTAssertEqual(try fixture.contents(), ["old png", "old icns", "old readme"])
         XCTAssertEqual(try fixture.leftovers(), [])
 
         // iconutil fails: nothing is replaced.
@@ -757,23 +771,23 @@ final class PackagingTests: XCTestCase {
         let noIcns = try fixture.run()
         fixture.failIconutil(false)
         XCTAssertNotEqual(noIcns.status, 0, "a failed iconutil fails the run")
-        XCTAssertEqual(try fixture.contents(), ["old png", "old icns", "old svg"])
+        XCTAssertEqual(try fixture.contents(), ["old png", "old icns", "old readme"])
         XCTAssertEqual(try fixture.leftovers(), [])
 
         let ok = try fixture.run()
         XCTAssertEqual(ok.status, 0, ok.stderr)
-        XCTAssertEqual(try fixture.contents(), ["new png", "new icns", "new svg"])
+        XCTAssertEqual(try fixture.contents(), ["new png", "new icns", "new readme"])
         XCTAssertEqual(try fixture.leftovers(), [])
     }
 
-    /// The script renames the PNG, then the ICNS, then the SVG into place.
+    /// The script renames the PNG, then the ICNS, then the README image into place.
     /// When one of those renames fails, as it does over a file locked in
     /// Finder (the immutable flag), the exit trap renames the backups back
     /// over the assets already replaced.
     func testAFailedRenameDuringTheSwapPutsBackTheAssetsAlreadyReplaced() throws {
         let fixture = try IconScriptFixture()
         defer { fixture.remove() }
-        let old = ["old png", "old icns", "old svg"]
+        let old = ["old png", "old icns", "old readme"]
 
         // A locked ICNS: the PNG is already new when the second rename fails.
         try fixture.lock(fixture.icns, true)
@@ -785,12 +799,12 @@ final class PackagingTests: XCTestCase {
         XCTAssertTrue(icnsLocked.stderr.contains("put back "), icnsLocked.stderr)
         XCTAssertTrue(icnsLocked.stderr.contains("Resources/AppIcon-1024.png\n"), icnsLocked.stderr)
 
-        // A locked SVG, the last rename: the PNG and ICNS both go back.
-        try fixture.lock(fixture.svg, true)
-        let svgLocked = try fixture.run()
-        try fixture.lock(fixture.svg, false)
-        XCTAssertNotEqual(svgLocked.status, 0, "a locked SVG fails the run")
-        XCTAssertEqual(try fixture.contents(), old, svgLocked.stderr)
+        // A locked README image, the last rename: the PNG and ICNS both go back.
+        try fixture.lock(fixture.readme, true)
+        let readmeLocked = try fixture.run()
+        try fixture.lock(fixture.readme, false)
+        XCTAssertNotEqual(readmeLocked.status, 0, "a locked README image fails the run")
+        XCTAssertEqual(try fixture.contents(), old, readmeLocked.stderr)
         XCTAssertEqual(try fixture.leftovers(), [])
 
         // A PNG that did not exist before the run is removed again.
@@ -799,7 +813,7 @@ final class PackagingTests: XCTestCase {
         let noPng = try fixture.run()
         try fixture.lock(fixture.icns, false)
         XCTAssertNotEqual(noPng.status, 0)
-        XCTAssertEqual(try fixture.contents(), ["missing", "old icns", "old svg"], noPng.stderr)
+        XCTAssertEqual(try fixture.contents(), ["missing", "old icns", "old readme"], noPng.stderr)
         XCTAssertEqual(try fixture.leftovers(), [])
         try "old png".write(to: fixture.png, atomically: true, encoding: .utf8)
 
@@ -811,7 +825,7 @@ final class PackagingTests: XCTestCase {
         try fixture.failMoves(from: nil)
         try fixture.lock(fixture.icns, false)
         XCTAssertNotEqual(stuck.status, 0)
-        XCTAssertEqual(try fixture.contents(), ["new png", "old icns", "old svg"], stuck.stderr)
+        XCTAssertEqual(try fixture.contents(), ["new png", "old icns", "old readme"], stuck.stderr)
         let kept = try fixture.leftovers()
         XCTAssertEqual(kept.count, 1, "only the PNG's backup stays: \(kept)")
         let backup = try XCTUnwrap(kept.first)
@@ -885,8 +899,8 @@ final class PackagingTests: XCTestCase {
 ///   root/bin                            fake swiftc, iconutil and mv
 ///   root/tmp                            TMPDIR for the script's mktemp
 /// The fake swiftc writes a fake generator that writes "new png", one
-/// iconset member, and "new svg" through a file beside the target the way
-/// the real generator's atomic String write does; the fake iconutil writes
+/// iconset member, and "new readme" through a file beside the target the way
+/// the real generator's atomic write does; the fake iconutil writes
 /// "new icns", or fails while root/iconutil-fails exists. The fake mv runs
 /// /bin/mv unless an argument matches a pattern in root/mv-fails.
 private struct IconScriptFixture {
@@ -896,9 +910,9 @@ private struct IconScriptFixture {
     var assets: URL { root.appendingPathComponent("docs/assets", isDirectory: true) }
     var png: URL { resources.appendingPathComponent("AppIcon-1024.png") }
     var icns: URL { resources.appendingPathComponent("AppIcon.icns") }
-    var svg: URL { assets.appendingPathComponent("eye-open.svg") }
+    var readme: URL { assets.appendingPathComponent("app-icon.png") }
     private var bin: URL { root.appendingPathComponent("bin", isDirectory: true) }
-    private var assetFiles: [URL] { [png, icns, svg] }
+    private var assetFiles: [URL] { [png, icns, readme] }
     private let fm = FileManager.default
 
     init() throws {
@@ -906,7 +920,7 @@ private struct IconScriptFixture {
         for dir in ["scripts", "Resources", "docs/assets", "bin", "tmp"] {
             try fm.createDirectory(at: root.appendingPathComponent(dir, isDirectory: true), withIntermediateDirectories: true)
         }
-        for (file, text) in zip(assetFiles, ["old png", "old icns", "old svg"]) {
+        for (file, text) in zip(assetFiles, ["old png", "old icns", "old readme"]) {
             try text.write(to: file, atomically: true, encoding: .utf8)
         }
         let source = PackagingTests.repoRoot.appendingPathComponent("scripts/generate-app-icon.sh")
@@ -932,7 +946,8 @@ private struct IconScriptFixture {
           case "$1" in
             --png) printf 'new png' > "$2" ;;
             --iconset) mkdir -p "$2"; printf 'member' > "$2/icon_16x16.png" ;;
-            --svg) printf 'new svg' > "$2.tmp.$$" || exit 1; mv -f "$2.tmp.$$" "$2" ;;
+            --artwork) ;;
+            --readme) printf 'new readme' > "$2.tmp.$$" || exit 1; mv -f "$2.tmp.$$" "$2" ;;
             *) exit 2 ;;
           esac
           shift 2
@@ -999,7 +1014,7 @@ private struct IconScriptFixture {
         try fm.setAttributes([.immutable: locked], ofItemAtPath: file.path)
     }
 
-    /// The PNG, ICNS and SVG, in that order, with "missing" for one that
+    /// The PNG, ICNS and README image, in that order, with "missing" for one that
     /// does not exist.
     func contents() throws -> [String] {
         try assetFiles.map { fm.fileExists(atPath: $0.path) ? try String(contentsOf: $0, encoding: .utf8) : "missing" }
