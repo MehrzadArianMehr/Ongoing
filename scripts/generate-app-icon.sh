@@ -1,10 +1,9 @@
 #!/bin/bash
 # Regenerate Resources/AppIcon-1024.png, Resources/AppIcon.icns and
-# docs/assets/eye-open.svg from the drawing the app carries
-# (Sources/Insomnia/UI/AppIconArtwork.swift over EyeLensGeometry.swift,
-# EyeMarkGeometry.swift and BrandPalette.swift), via
-# scripts/generate-app-icon.swift. Deterministic: the same sources produce
-# the same bytes. Needs Xcode's swiftc and iconutil.
+# docs/assets/app-icon.png from the artwork in
+# Resources/AppIcon-artwork.webp, via scripts/generate-app-icon.swift. To
+# change the icon, replace the artwork with any image of the tile on a
+# transparent background and run this. Needs swiftc and iconutil.
 #
 # The script replaces the three files together or not at all. It
 # generates them in a temporary folder, copies each one beside its asset
@@ -32,8 +31,8 @@ PREVIEW_DIR="${1:-}"
 
 PNG="$ROOT/Resources/AppIcon-1024.png"
 ICNS="$ROOT/Resources/AppIcon.icns"
-SVG="$ROOT/docs/assets/eye-open.svg"
-ASSETS=("$PNG" "$ICNS" "$SVG")
+README_PNG="$ROOT/docs/assets/app-icon.png"
+ASSETS=("$PNG" "$ICNS" "$README_PNG")
 # Suffixes of the copies kept beside each asset while it is replaced: the
 # new file, and the asset as it was.
 STAGED=".staged.$$"
@@ -94,28 +93,22 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-"$SWIFTC" -O -parse-as-library \
-  "$ROOT/Sources/Insomnia/UI/EyeLensGeometry.swift" \
-  "$ROOT/Sources/Insomnia/UI/EyeMarkGeometry.swift" \
-  "$ROOT/Sources/Insomnia/UI/BrandPalette.swift" \
-  "$ROOT/Sources/Insomnia/UI/AppIconArtwork.swift" \
-  "$ROOT/Sources/Insomnia/UI/HandIconArtwork.swift" \
-  "$ROOT/scripts/generate-app-icon.swift" \
-  -o "$WORK/generate-app-icon"
+"$SWIFTC" -O -parse-as-library "$ROOT/scripts/generate-app-icon.swift" -o "$WORK/generate-app-icon"
 
 # The generator and iconutil write every output into $WORK first, so a
 # failed render or iconutil run leaves the three assets as they were.
 "$WORK/generate-app-icon" \
+  --artwork "$ROOT/Resources/AppIcon-artwork.webp" \
   --png "$WORK/AppIcon-1024.png" \
   --iconset "$WORK/AppIcon.iconset" \
-  --svg "$WORK/eye-open.svg"
+  --readme "$WORK/app-icon.png"
 "$ICONUTIL" -c icns "$WORK/AppIcon.iconset" -o "$WORK/AppIcon.icns"
 
 # Then the script copies each new file, and a backup of each asset, beside
 # the asset. An unwritable Resources or docs/assets folder fails here, with
 # every asset untouched. Plain cp leaves out the asset's flags, so the
 # backup of a file locked in Finder is not locked.
-NEW=("$WORK/AppIcon-1024.png" "$WORK/AppIcon.icns" "$WORK/eye-open.svg")
+NEW=("$WORK/AppIcon-1024.png" "$WORK/AppIcon.icns" "$WORK/app-icon.png")
 for i in "${!ASSETS[@]}"; do
   "$CP" "${NEW[$i]}" "${ASSETS[$i]}$STAGED"
   if [[ -e "${ASSETS[$i]}" ]]; then
@@ -137,4 +130,4 @@ if [[ -n "$PREVIEW_DIR" ]]; then
   "$CP" "$WORK/AppIcon.iconset"/*.png "$PREVIEW_DIR/"
 fi
 
-echo "wrote $PNG, $ICNS and $SVG"
+echo "wrote $PNG, $ICNS and $README_PNG"

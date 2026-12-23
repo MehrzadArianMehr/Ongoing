@@ -3,13 +3,10 @@ import CoreGraphics
 /// The eye's lens as pure geometry: an almond-shaped outline with two
 /// pointed corners on the axis and one cubic curve per lid, on a 24-unit
 /// grid. `EyeMarkGeometry` adds the lid, pupil and lashes for the menu bar
-/// mark, and `AppIconArtwork` draws the open mark as the app icon.
+/// mark, and `AppIconArtwork` draws the open mark on a tile.
 ///
 /// Everything is laid out on a 24-unit grid and scaled into whatever rect it
-/// is asked for, so the same numbers draw the 17-point status item and the
-/// 1024-pixel app icon: scripts/generate-app-icon.sh compiles this file
-/// straight into the icon generator. CoreGraphics only, no SwiftUI or
-/// AppKit, so the file builds standalone. Coordinates are y-down (SwiftUI's
+/// is asked for. CoreGraphics only, no SwiftUI or AppKit. Coordinates are y-down (SwiftUI's
 /// convention); the vertical centre line y = 12 is the eye's axis.
 enum EyeLensGeometry {
     static let designSize: CGFloat = 24

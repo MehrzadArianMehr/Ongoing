@@ -60,13 +60,11 @@ docs/releasing.md. Never stress or heat a machine in a bag. A pull request
 also needs its own real-Mac report before it merges; see "Real-Mac evidence"
 below.
 
-The app icon is the menu bar's open eye on a charcoal tile.
-[AppIconArtwork](Sources/Insomnia/UI/AppIconArtwork.swift) draws it from the
-same [vector geometry](Sources/Insomnia/UI/EyeMarkGeometry.swift) as the menu
-bar's closed eye, which opens while a session runs. After changing the
-artwork, run `./scripts/generate-app-icon.sh`. It regenerates the packaged PNG
-and ICNS assets and the README's SVG offline, with Xcode's swiftc and
-iconutil.
+The app icon is built from one image, `Resources/AppIcon-artwork.webp`: the
+rounded tile on a transparent background. After replacing it, run
+`./scripts/generate-app-icon.sh`. It places the tile on the macOS icon grid
+and regenerates the packaged PNG and ICNS assets and the README's image
+offline, with swiftc and iconutil.
 
 ## How a pull request merges
 

@@ -1,15 +1,10 @@
 import CoreGraphics
 import Foundation
 
-/// The app icon as one drawing. It is the menu bar's open eye,
-/// `EyeMarkGeometry` at progress 1, with a blue lens, three dots and five
-/// lashes on a white-to-silver rounded tile.
-/// scripts/generate-app-icon.sh compiles this file with the geometry and
-/// palette into the icon generator, which writes the PNG, the ICNS members
-/// and the README SVG. PackagingTests renders this drawing and compares it
-/// with all three checked-in files, so a geometry edit fails the tests until
-/// the script runs again. The file imports only CoreGraphics and Foundation,
-/// so swiftc can build it outside the app target.
+/// The menu bar's open eye, `EyeMarkGeometry` at progress 1, drawn as a
+/// tile. This was the app icon before scripts/generate-app-icon.sh started
+/// building it from Resources/AppIcon-artwork.webp, and BrandingTests still
+/// checks the eye geometry through it.
 enum AppIconArtwork {
     /// Apple's macOS icon layout. The rounded tile sits 100 units in from
     /// each edge of the 1024 canvas, and the system draws the icon's shadow
