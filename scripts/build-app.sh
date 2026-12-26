@@ -140,6 +140,9 @@ else
 fi
 "$CP" "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 "$CP" "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+if [[ -f "$ROOT/Resources/Hero.png" ]]; then
+  "$CP" "$ROOT/Resources/Hero.png" "$APP/Contents/Resources/Hero.png"
+fi
 # backstop.sh goes into the bundle before it is signed, so the signature's
 # resource seal covers it. The LaunchAgent install.sh writes verifies the
 # bundle and only then runs this copy; an edited script fails that check.

@@ -1366,6 +1366,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         // animated: both keep the popover in step with every click.
         popover.behavior = .applicationDefined
         popover.animates = false
+        // Black in light mode too, so the arrow matches the content.
+        popover.appearance = NSAppearance(named: .darkAqua)
         popover.delegate = self
         let host = NSHostingController(rootView: makePopoverView())
         host.sizingOptions = [.preferredContentSize]

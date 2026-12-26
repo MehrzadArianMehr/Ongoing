@@ -47,6 +47,8 @@ final class SettingsWindow {
         // keeps a reference and reopens the same one.
         window.isReleasedWhenClosed = false
         window.isRestorable = false
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = NSColor(Look.page)
         return window
     }
 }

@@ -29,7 +29,7 @@ struct StatusPopoverView: View {
 
     static let width: CGFloat = 300
     /// A chip cell is at least this wide; wider labels widen their cell.
-    static let chipMinWidth: CGFloat = 52
+    static let chipMinWidth: CGFloat = 72
     /// The extend chips shown while a session runs.
     static let extendChoices: [TimeInterval] = [30 * 60, 3600]
 
@@ -66,14 +66,12 @@ struct StatusPopoverView: View {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: DesignTokens.Space.l) {
                         header
-                        Divider()
                         durationSection
                         if let error = model.startError {
                             startError(error)
                         }
                         let rows = StatusMenu.rows(items())
                         if !rows.isEmpty {
-                            Divider()
                             statusSection(rows)
                         }
                     }
@@ -83,12 +81,14 @@ struct StatusPopoverView: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
             Divider()
-                .padding(.horizontal, DesignTokens.Space.l)
             footer
                 .padding(DesignTokens.Space.l)
         }
         .frame(width: Self.width, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
+        .background(Look.night)
+        .tint(Look.accent)
+        .environment(\.colorScheme, .dark)
         .onExitCommand(perform: actions.close)
         .onAppear { focusHoursIfOut() }
         .onChange(of: model.focusRequest) { focusHoursIfOut() }
@@ -126,9 +126,9 @@ struct StatusPopoverView: View {
     }
 
     private var header: some View {
-        HStack(spacing: DesignTokens.Space.m) {
+        VStack(alignment: .leading, spacing: DesignTokens.Space.m) {
             EyeMarkView(isRunning: manager.isActive || starting, reduceMotion: reduceMotion)
-                .frame(width: 20, height: 20)
+                .frame(width: 24, height: 24)
                 .accessibilityHidden(true)
             Text(Self.headerText(
                 phase: model.phase,
@@ -137,9 +137,30 @@ struct StatusPopoverView: View {
                 remaining: manager.remainingText,
                 now: now()
             ))
-            .font(.headline)
+            .font(.system(size: 19, weight: .bold).width(.expanded))
             .fixedSize(horizontal: false, vertical: true)
+            .frame(width: Self.headerTextWidth, alignment: .leading)
+            if let session = manager.session, !ending {
+                TimeScale(fraction: Self.fractionLeft(of: session, at: now()))
+                    .padding(.top, DesignTokens.Space.xs)
+            }
         }
+        .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
+        // The artwork hangs over the popover's top right corner, behind
+        // the text, and is clipped by the scroll view's edge.
+        .background(alignment: .topTrailing) {
+            HeroArt(size: 158, lit: manager.isActive || starting)
+                .offset(x: 46, y: -26)
+        }
+    }
+
+    static let headerTextWidth: CGFloat = 176
+
+    /// The part of the session still to come, from 1 down to 0.
+    static func fractionLeft(of session: Session, at now: Date) -> Double {
+        let span = session.endsAt.timeIntervalSince(session.startedAt)
+        guard span > 0 else { return 0 }
+        return min(max(session.remaining(at: now) / span, 0), 1)
     }
 
     // MARK: Duration
@@ -256,6 +277,7 @@ struct StatusPopoverView: View {
             set: { model.texts[field] = $0 }
         ))
         .textFieldStyle(.roundedBorder)
+        .font(.system(size: 11))
         .multilineTextAlignment(.center)
         .monospacedDigit()
         .frame(width: 62)
@@ -308,6 +330,9 @@ struct StatusPopoverView: View {
                 statusRow(row)
             }
         }
+        .padding(DesignTokens.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: Look.card, style: .continuous))
     }
 
     private func statusRow(_ row: StatusMenu.Row) -> some View {
