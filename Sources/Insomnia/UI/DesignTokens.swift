@@ -19,7 +19,7 @@ enum DesignTokens {
     /// shown at once.
     enum Hover {
         /// A chip's fill at rest, over the popover's own text colour.
-        static let chipFill: Double = 0.08
+        static let chipFill: Double = 0.12
         /// Added to the fill under the pointer, and while pressed.
         static let fill: Double = 0.08
         static let pressedFill: Double = 0.14
@@ -28,7 +28,7 @@ enum DesignTokens {
         static let prominentLift: Double = 0.15
         static let prominentPress: Double = 0.15
         /// The corner radius of every popover button.
-        static let radius: CGFloat = 6
+        static let radius: CGFloat = Look.control
     }
 
     /// Semantic colours. Not branded: warnings and errors never use the

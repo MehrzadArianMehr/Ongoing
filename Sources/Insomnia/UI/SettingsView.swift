@@ -68,6 +68,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            banner
             Section("Render protection") {
                 Toggle("Automatically keep the Mac awake for creative apps", isOn: manager.binding(\.automaticRenderProtection))
                 Text(manager.renderWorkloads.isEmpty ? "No supported apps or render processes detected." :
@@ -81,6 +82,9 @@ struct SettingsView: View {
             appSection
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Look.page)
+        .tint(Look.accent)
         // One width, so a long notice wraps instead of widening the window.
         // No height: on a screen shorter than the form, SettingsWindow's
         // window fits the screen and the form scrolls.
@@ -103,6 +107,28 @@ struct SettingsView: View {
         }
         .onChange(of: minimalDurationFocused) {
             if !minimalDurationFocused { commitMinimalDuration() }
+        }
+    }
+
+    /// The artwork and the app's name over the first group.
+    private var banner: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Ongoing")
+                    .font(.system(size: 26, weight: .bold).width(.expanded))
+                Text(manager.isActive ? "Keeping your Mac awake" : "Your Mac can sleep")
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+            .foregroundStyle(.white)
+            .padding(.leading, 20)
+            .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading)
+            .background(alignment: .trailing) { HeroArt(size: 190).offset(x: 4, y: 6) }
+            .background(Look.night)
+            .clipShape(RoundedRectangle(cornerRadius: Look.card, style: .continuous))
+            .modifier(Rim(radius: Look.card))
+            // Over the row's own insets, so the banner fills the group.
+            .padding(.horizontal, -10)
+            .padding(.vertical, -10)
         }
     }
 

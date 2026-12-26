@@ -4,6 +4,10 @@
 
 Ongoing keeps the Mac awake for creative work. It watches for supported apps and render workers and starts an awake session before you close the lid. You don't have to set a countdown first.
 
+<img src="docs/assets/popover.png" alt="The menu bar popover, asleep and during a session" width="616">
+
+For this window, choose **Popover** under **Settings › Menu bar**. The other styles keep the controls in the menu bar itself.
+
 ## Supported work
 
 | Workflow | What Ongoing watches for |

@@ -25,8 +25,8 @@ struct PopoverButtonStyle: ButtonStyle {
     /// of the popover while the hover fill reaches past them.
     static func insets(_ kind: Kind) -> EdgeInsets {
         switch kind {
-        case .chip: EdgeInsets(top: 3, leading: 8, bottom: 3, trailing: 8)
-        case .prominent: EdgeInsets(top: 4, leading: 10, bottom: 4, trailing: 10)
+        case .chip: EdgeInsets(top: 7, leading: 8, bottom: 7, trailing: 8)
+        case .prominent: EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
         case .plain: EdgeInsets(top: DesignTokens.Space.xxs, leading: DesignTokens.Space.s, bottom: DesignTokens.Space.xxs, trailing: DesignTokens.Space.s)
         }
     }
@@ -43,9 +43,9 @@ private struct PopoverButtonBody: View {
     @State private var hovering = false
     @Environment(\.isEnabled) private var isEnabled
 
-    private enum Look { case rest, hover, pressed }
+    private enum Response { case rest, hover, pressed }
 
-    private var look: Look {
+    private var look: Response {
         guard isEnabled else { return .rest }
         if configuration.isPressed { return .pressed }
         return hovering ? .hover : .rest
@@ -53,8 +53,8 @@ private struct PopoverButtonBody: View {
 
     private var font: Font {
         switch kind {
-        case .chip: .system(size: NSFont.systemFontSize(for: .small))
-        case .prominent: .body.weight(.medium)
+        case .chip: .system(size: NSFont.systemFontSize(for: .small), weight: .semibold)
+        case .prominent: .body.weight(.semibold)
         case .plain: .subheadline
         }
     }
@@ -63,12 +63,13 @@ private struct PopoverButtonBody: View {
         let hover = DesignTokens.Hover.self
         let chipBase = hover.chipFill + (selected ? hover.pressedFill : 0)
         switch (kind, look) {
+        case (.chip, _) where selected && isEnabled: return AnyShapeStyle(Look.accentFill)
         case (.chip, .rest): return AnyShapeStyle(Color.primary.opacity(chipBase))
         case (.chip, .hover): return AnyShapeStyle(Color.primary.opacity(chipBase + hover.fill))
         case (.chip, .pressed): return AnyShapeStyle(Color.primary.opacity(chipBase + hover.pressedFill))
-        case (.prominent, .rest): return AnyShapeStyle(Color.accentColor)
-        case (.prominent, .hover): return AnyShapeStyle(Color.accentColor.mix(with: .white, by: hover.prominentLift))
-        case (.prominent, .pressed): return AnyShapeStyle(Color.accentColor.mix(with: .black, by: hover.prominentPress))
+        case (.prominent, .rest): return AnyShapeStyle(Look.accentFill)
+        case (.prominent, .hover): return AnyShapeStyle(Look.accent.mix(with: .white, by: hover.prominentLift))
+        case (.prominent, .pressed): return AnyShapeStyle(Look.accent.mix(with: .black, by: hover.prominentPress))
         case (.plain, .rest): return AnyShapeStyle(Color.clear)
         case (.plain, .hover): return AnyShapeStyle(Color.primary.opacity(hover.fill))
         case (.plain, .pressed): return AnyShapeStyle(Color.primary.opacity(hover.pressedFill))
@@ -98,6 +99,7 @@ private struct PopoverButtonBody: View {
             .foregroundStyle(foreground)
             .padding(PopoverButtonStyle.insets(kind))
             .background(shape.fill(fill))
+            .modifier(Rim(radius: kind == .plain ? 0 : DesignTokens.Hover.radius).shown(kind != .plain))
             .opacity(kind == .prominent && !isEnabled ? 0.5 : 1)
             .contentShape(shape)
             .onHover { hovering = $0 }
