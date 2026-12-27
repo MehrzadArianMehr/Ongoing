@@ -26,7 +26,12 @@ is, so an ACL someone added can still give another account access. Logs are capp
 rotated: the file it points to is the user's to manage. Location
 Services access is requested only when a hotspot is saved or a session starts
 with one configured; it is used to read Wi-Fi network names and the app never
-requests location updates. With the App Nap setting on (off by default), the
+requests location updates. Unless automatic updates are turned off, the app
+asks `api.github.com` for this repository's latest release every six hours. It
+sends nothing about the Mac or its user, accepts a download only if it matches
+the SHA-256 checksum GitHub publishes and is an intact, newer build of the
+same app, and then runs the `install.sh` inside it with `--reuse-sudoers`.
+With the App Nap setting on (off by default), the
 app writes `NSAppSleepDisabled` into the preferences of each app on the agent
 list, after recording the previous value in its journal, and puts it back at
 session end.

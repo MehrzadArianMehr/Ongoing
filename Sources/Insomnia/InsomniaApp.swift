@@ -109,11 +109,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // has adopted or cleared what it found, so no request is
             // answered against a session that is about to resume.
             sessionCommands.start(paths: manager.paths)
+            Updater.app.start { [manager] in manager.isActive }
             renderMonitor = Task { [manager] in
                 await RenderSessionMonitor(manager: manager).run()
             }
         }
     }
+
+    func applicationWillTerminate(_ notification: Notification) { Updater.app.quit() }
 
     /// Quitting always ends the session (spec 1). Terminate is deferred until
     /// the end has run. A second quit while that is pending is refused rather

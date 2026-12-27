@@ -80,6 +80,7 @@ struct SettingsView: View {
             powerSection
             networkSection
             appSection
+            Section("Updates") { UpdateRows() }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
@@ -350,7 +351,6 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
-            releaseCheck
             if LidSimulationBuild.isCompiledIn {
                 Text(LidSimulationBuild.marker)
                     .font(.caption)
@@ -406,16 +406,6 @@ struct SettingsView: View {
     {
         Duration.seconds(seconds)
             .formatted(.units(allowed: [.days, .hours, .minutes], width: .wide).locale(locale))
-    }
-
-    /// Downloads for this fork are published separately from upstream.
-    private var releaseCheck: some View {
-        VStack(alignment: .leading) {
-            Link("Open Ongoing releases", destination: URL(string: "https://github.com/MehrzadArianMehr/Ongoing/releases")!)
-            Text("To upgrade, download a new release and run its installer.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
     }
 
     /// The switch shows what macOS has on file (`LoginItem.isRegistered`:
