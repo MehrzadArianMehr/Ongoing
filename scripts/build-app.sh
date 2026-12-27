@@ -24,6 +24,7 @@ MKDIR=/bin/mkdir
 CP=/bin/cp
 CHMOD=/bin/chmod
 LIPO=/usr/bin/lipo
+STRIP=/usr/bin/strip
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -138,6 +139,8 @@ if (( UNIVERSAL )); then
 else
   "$CP" "$BIN" "$APP/Contents/MacOS/Insomnia"
 fi
+# The symbols name every folder of the Mac it was built on.
+"$STRIP" -S -x "$APP/Contents/MacOS/Insomnia" 2>/dev/null
 "$CP" "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 "$CP" "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 if [[ -f "$ROOT/Resources/Hero.png" ]]; then

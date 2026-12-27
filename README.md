@@ -30,6 +30,8 @@ An open supported app counts as work, even when idle. Ongoing releases automatic
 
 Ongoing leaves supported rendering processes running and skips lid-triggered Low Power Mode while protecting a workload. Battery and temperature safeguards still apply. Some GPU, display-dependent, remote or VM renders can stall for reasons outside Ongoing's control; try a short render on the specific Mac and renderer first.
 
+Ongoing keeps itself up to date: a few times a day it asks GitHub for a new version, checks the download, and runs its installer. It never does so during a session. Updating needs no password: the permission from the first installation is used again. Turn this off, or check by hand, in Settings › Updates.
+
 **Ongoing and Insomniacs share the same sleep recovery service and installation path.** Installing this edition replaces the earlier app while preserving its settings. Use one edition at a time. The local bundle retains the `Insomnia.app` filename for upgrade compatibility; macOS displays **Ongoing**.
 
 The app is ad-hoc signed and not notarized. If macOS blocks the first launch, verify the download and review the block in **System Settings → Privacy & Security → Open Anyway**.
