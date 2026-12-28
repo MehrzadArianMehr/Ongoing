@@ -1,12 +1,21 @@
-# Ongoing
+<a href="https://github.com/MehrzadArianMehr/Ongoing/releases/latest"><img src="docs/readme/hero.png" width="100%" alt="Ongoing. Close the lid. The render goes on."></a>
 
-<img src="docs/assets/app-icon.png" alt="Ongoing: a clear glass pointer hand on a pink and coral tile" width="140">
+<p align="center">
+  <a href="https://github.com/MehrzadArianMehr/Ongoing/releases/latest">Download ›</a>&nbsp;&nbsp;&nbsp;&nbsp;<a href="#install-and-use">How to start ›</a>
+  <br>
+  <sub>macOS 15 or later · Intel and Apple Silicon</sub>
+</p>
+
+<p align="center">
+  <img src="docs/readme/stat-1.png" width="49%" alt="">
+  <img src="docs/readme/stat-2.png" width="49%" alt="">
+</p>
+
+<br>
 
 Ongoing keeps the Mac awake for creative work. It watches for supported apps and render workers and starts an awake session before you close the lid. You don't have to set a countdown first.
 
-<img src="docs/assets/popover.png" alt="The menu bar popover, asleep and during a session" width="616">
-
-For this window, choose **Popover** under **Settings › Menu bar**. The other styles keep the controls in the menu bar itself.
+The window in the picture is the **Popover** style, under **Settings › Menu bar**. The other styles keep the controls in the menu bar itself.
 
 ## Supported work
 
